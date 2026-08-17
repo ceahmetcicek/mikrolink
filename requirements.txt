@@ -1,0 +1,6 @@
+pywebview
+pandas
+requests
+urllib3
+plyer
+openpyxl
