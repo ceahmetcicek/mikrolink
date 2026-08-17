@@ -1,0 +1,2681 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEDAŞ & MEDAŞ & OEDAŞ Kesinti Takip</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/style.css" />
+  <style>
+    .refresh-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(16, 185, 129, 0.08);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-left: 0.8rem;
+    }
+    .pulse-dot {
+      width: 6px; height: 6px;
+      background-color: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .drop-zone {
+      border: 2px dashed rgba(255,255,255,0.15);
+      border-radius: 12px; padding: 1.5rem;
+      text-align: center; color: var(--text-secondary);
+      cursor: pointer; transition: all 0.25s; margin-top: 0.75rem;
+    }
+    .drop-zone:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.05); }
+    .drop-zone.drag-over { border-color: var(--success); background: rgba(16, 185, 129, 0.08); color: var(--success); }
+    .drop-zone-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .drop-zone-text { font-size: 0.9rem; }
+    .drop-zone-hint { font-size: 0.75rem; margin-top: 0.3rem; opacity: 0.7; }
+
+    /* Category Tabs */
+    .category-tabs {
+      display: flex; gap: 0; margin-bottom: 1.25rem;
+      border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+    }
+    .category-tab {
+      flex: 1; padding: 0.75rem 1.2rem;
+      font-size: 0.9rem; font-weight: 600;
+      text-align: center; cursor: pointer;
+      color: var(--text-secondary);
+      border: none; background: transparent;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.25s;
+      position: relative;
+    }
+    .category-tab:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+    .category-tab.active-planli {
+      background: rgba(59, 130, 246, 0.12);
+      color: #60a5fa;
+      box-shadow: inset 0 -2px 0 #3b82f6;
+    }
+    .category-tab.active-ariza {
+      background: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+      box-shadow: inset 0 -2px 0 #ef4444;
+    }
+    .category-badge {
+      display: inline-block;
+      padding: 1px 7px; border-radius: 10px;
+      font-size: 0.7rem; font-weight: 700;
+      margin-left: 6px; vertical-align: middle;
+    }
+    .badge-planli { background: rgba(59,130,246,0.2); color: #60a5fa; }
+    .badge-ariza { background: rgba(239,68,68,0.2); color: #f87171; }
+    .badge-ariza.has-items { background: #ef4444; color: white; animation: pulse-badge 1.5s infinite; }
+    @keyframes pulse-badge {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    /* Stat card for active outages */
+    .stat-card.danger .stat-value { color: var(--danger); }
+
+    /* Row highlight for ariza type */
+    tr.row-ariza { background: rgba(239, 68, 68, 0.04); }
+    tr.row-ariza:hover { background: rgba(239, 68, 68, 0.08); }
+    .ariza-badge {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      padding: 2px 7px; border-radius: 4px;
+      font-size: 0.72rem; font-weight: 600;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+    .tip-badge {
+      padding: 3px 10px; border-radius: 5px;
+      font-size: 0.75rem; font-weight: 600;
+      white-space: nowrap;
+    }
+    .tip-planli {
+      background: rgba(59, 130, 246, 0.12); color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.25);
+    }
+    .tip-ariza {
+      background: rgba(239, 68, 68, 0.15); color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+    .tip-ok {
+      background: rgba(16, 185, 129, 0.12); color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    /* Master search */
+    .master-search-section {
+      margin-bottom: 1rem;
+    }
+    .master-search-box {
+      width: 100%; padding: 0.75rem 1.1rem;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px; color: var(--text-primary);
+      font-family: 'Inter', sans-serif; font-size: 0.95rem;
+      transition: all 0.25s;
+    }
+    .master-search-box:focus {
+      outline: none; border-color: #a78bfa;
+      box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15);
+      background: rgba(0, 0, 0, 0.45);
+    }
+    .master-search-box::placeholder { color: var(--text-secondary); opacity: 0.7; }
+    .master-search-hint {
+      font-size: 0.72rem; color: var(--text-secondary); margin-top: 0.3rem; opacity: 0.7;
+    }
+    .category-tab.active-all {
+      background: rgba(167, 139, 250, 0.12);
+      color: #c4b5fd;
+      box-shadow: inset 0 -2px 0 #a78bfa;
+    }
+    .category-tab.active-takip {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+      box-shadow: inset 0 -2px 0 #f59e0b;
+    }
+    .category-tab.active-sahalar {
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      box-shadow: inset 0 -2px 0 #10b981;
+    }
+    .badge-takip { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .badge-sahalar { background: rgba(16,185,129,0.2); color: #34d399; }
+    /* Pin button */
+    .pin-btn {
+      cursor: pointer; font-size: 1rem; background: none; border: none;
+      padding: 0 4px; transition: all 0.2s; opacity: 0.35; line-height: 1;
+    }
+    .pin-btn:hover { opacity: 1; transform: scale(1.25); }
+    .pin-btn.pinned { opacity: 1; }
+    .td-saha-wrap { display: flex; align-items: center; gap: 4px; }
+
+    /* Modal styles */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: #1e1e24; border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px; width: 90%; max-width: 500px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .modal-header {
+      padding: 1rem 1.25rem; background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.1rem; color: #fbbf24; }
+    .close-btn {
+      background: none; border: none; color: var(--text-secondary);
+      font-size: 1.5rem; cursor: pointer; line-height: 1; transition: color 0.2s;
+    }
+    .close-btn:hover { color: #f87171; }
+    .modal-body { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+    .modal-hint { font-size: 0.8rem; color: var(--text-secondary); margin: 0; }
+    #bulk-pin-input {
+      width: 100%; background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px; color: var(--text-primary);
+      font-family: 'Courier New', Courier, monospace; font-size: 0.85rem;
+      padding: 0.75rem; resize: vertical; outline: none; transition: border-color 0.25s;
+    }
+    #bulk-pin-input:focus { border-color: #fbbf24; }
+    .modal-footer {
+      padding: 0.85rem 1.25rem; background: rgba(0,0,0,0.2);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; justify-content: flex-end; gap: 0.5rem;
+    }
+    .bulk-status-msg { font-size: 0.8rem; font-weight: 500; }
+    .bulk-status-msg.success { color: #34d399; }
+    .bulk-status-msg.error { color: #f87171; }
+
+    /* Extra Excel data columns */
+    .td-extra {
+      font-size: 0.78rem; color: var(--text-secondary);
+      max-width: 180px; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .td-extra:hover { color: var(--text-primary); }
+
+    /* Order buttons in Takip rows */
+    .order-btn {
+      cursor: pointer; font-size: 0.7rem; background: none;
+      border: none; color: var(--text-secondary);
+      padding: 1px 3px; transition: all 0.2s; line-height: 1;
+      opacity: 0.4;
+    }
+    .order-btn:hover { opacity: 1; color: #fbbf24; transform: scale(1.3); }
+    .order-btns { display: flex; flex-direction: column; gap: 1px; margin-right: 2px; }
+
+    /* Note button & indicator */
+    .note-btn {
+      cursor: pointer; font-size: 0.85rem; background: none;
+      border: none; padding: 0 3px; opacity: 0.35;
+      transition: all 0.2s; line-height: 1;
+    }
+    .note-btn:hover { opacity: 1; transform: scale(1.2); }
+    .note-btn.has-note { opacity: 1; }
+    .note-flag {
+      font-size: 0.72rem; font-weight: 600; margin-left: 4px;
+      background: rgba(167,139,250,0.15); color: #c4b5fd;
+      border: 1px solid rgba(167,139,250,0.25);
+      border-radius: 4px; padding: 1px 5px; white-space: nowrap;
+    }
+
+    /* Note modal textarea */
+    #note-modal-input {
+      width: 100%; background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px; color: var(--text-primary);
+      font-family: 'Inter', sans-serif; font-size: 0.88rem;
+      padding: 0.65rem; resize: vertical; outline: none;
+      transition: border-color 0.25s; min-height: 80px;
+    }
+    #note-modal-input:focus { border-color: #c4b5fd; }
+    .flag-picker { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.3rem; }
+    .flag-picker button {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px; padding: 4px 8px; cursor: pointer;
+      font-size: 1rem; transition: all 0.2s;
+    }
+    .flag-picker button:hover, .flag-picker button.selected {
+      background: rgba(167,139,250,0.15); border-color: #a78bfa;
+    }
+
+    /* OCR panel */
+    .ocr-region-chip {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25);
+      color: #34d399; border-radius: 6px; padding: 0.25rem 0.6rem;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .ocr-raw-text {
+      width: 100%; background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; color: var(--text-primary);
+      font-family: 'Courier New', monospace; font-size: 0.8rem;
+      padding: 0.6rem; resize: vertical; outline: none;
+      min-height: 110px; max-height: 220px;
+    }
+    .ocr-match-list {
+      max-height: 200px; overflow-y: auto;
+      background: rgba(0,0,0,0.2); border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .ocr-match-item {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.4rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.82rem;
+    }
+    .ocr-match-item:last-child { border-bottom: none; }
+    .ocr-match-item input[type=checkbox] { cursor: pointer; accent-color: #34d399; }
+    .ocr-scan-spinner { display: none; color: #fbbf24; font-size: 0.8rem; font-weight: 500; }
+    .ocr-scan-spinner.active { display: inline; }
+    .ocr-autoscan-bar {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.15);
+      border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.8rem;
+    }
+    .ocr-autoscan-bar label { color: var(--text-secondary); }
+    .ocr-autoscan-bar select {
+      background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 6px; color: var(--text-primary);
+      padding: 0.2rem 0.5rem; font-size: 0.8rem; cursor: pointer;
+    }
+    #ocr-autoscan-status {
+      margin-left: auto; font-size: 0.75rem; font-weight: 600; color: #fbbf24;
+    }
+
+    /* Station Detail Drawer */
+    .drawer-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.55); backdrop-filter: blur(3px);
+      z-index: 400; opacity: 0; pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+    .station-drawer {
+      position: fixed; top: 0; right: 0; height: 100%;
+      width: 680px; max-width: 96vw;
+      background: #13131a;
+      border-left: 1px solid rgba(255,255,255,0.1);
+      z-index: 401;
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex; flex-direction: column;
+      box-shadow: -6px 0 32px rgba(0,0,0,0.5);
+    }
+    .station-drawer.open { transform: translateX(0); }
+    .drawer-header {
+      padding: 1rem 1.2rem 0.85rem;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.025);
+      display: flex; align-items: flex-start; gap: 0.75rem;
+      flex-shrink: 0;
+    }
+    .drawer-saha-title {
+      flex: 1; font-size: 0.95rem; font-weight: 700;
+      color: var(--text-primary); word-break: break-all; line-height: 1.4;
+    }
+    .drawer-close-btn {
+      background: none; border: none; color: var(--text-secondary);
+      font-size: 1.4rem; cursor: pointer; line-height: 1;
+      transition: color 0.2s; flex-shrink: 0; padding: 0; margin-top: -2px;
+    }
+    .drawer-close-btn:hover { color: #f87171; }
+    .drawer-body {
+      flex: 1; overflow-y: auto; padding: 1rem 1.2rem 1.5rem;
+      display: flex; flex-direction: column; gap: 1rem;
+    }
+    /* Priority field grid */
+    .drawer-priority-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+    .drawer-field { display: flex; flex-direction: column; gap: 0.18rem; }
+    .drawer-field-label {
+      font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+      color: var(--text-secondary); letter-spacing: 0.06em;
+    }
+    .drawer-field-value {
+      font-size: 0.85rem; color: var(--text-primary); font-weight: 500;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; padding: 0.32rem 0.55rem;
+    }
+    /* Outage section */
+    .drawer-outage-box {
+      border-radius: 8px; padding: 0.7rem 0.9rem;
+      font-size: 0.82rem;
+    }
+    .drawer-outage-box.planli {
+      background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2);
+    }
+    .drawer-outage-box.ariza {
+      background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);
+      animation: pulse-border 2s infinite;
+    }
+    .drawer-outage-box.ok {
+      background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.2);
+    }
+    @keyframes pulse-border {
+      0%, 100% { border-color: rgba(239,68,68,0.2); }
+      50% { border-color: rgba(239,68,68,0.6); }
+    }
+    .drawer-outage-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 0.75rem;
+      margin-top: 0.4rem;
+    }
+    .drawer-outage-label { opacity: 0.6; font-size: 0.75rem; }
+    /* Extra Excel columns */
+    .drawer-extra-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 0.1rem;
+    }
+    .drawer-extra-title {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      color: var(--text-secondary); letter-spacing: 0.07em;
+    }
+    .drawer-extra-scroll {
+      overflow-x: auto; padding-bottom: 0.5rem;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.15) transparent;
+    }
+    .drawer-extra-scroll::-webkit-scrollbar { height: 5px; }
+    .drawer-extra-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+    .drawer-extra-flex {
+      display: flex; gap: 0.65rem; width: max-content;
+    }
+    .drawer-extra-field {
+      display: flex; flex-direction: column; gap: 0.18rem;
+      min-width: 140px; max-width: 200px;
+    }
+    .drawer-extra-input {
+      background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px; color: var(--text-primary);
+      font-family: 'Inter', sans-serif; font-size: 0.82rem;
+      padding: 0.32rem 0.55rem; outline: none; transition: border-color 0.2s;
+      width: 100%;
+    }
+    .drawer-extra-input:focus { border-color: #a78bfa; background: rgba(0,0,0,0.4); }
+    .drawer-extra-input.modified { border-color: #fbbf24 !important; }
+    .drawer-save-bar {
+      display: none; align-items: center; gap: 0.6rem; flex-shrink: 0;
+      background: rgba(245,158,11,0.09); border: 1px solid rgba(245,158,11,0.25);
+      border-radius: 8px; padding: 0.55rem 0.9rem;
+      font-size: 0.82rem; color: #fbbf24;
+    }
+    .drawer-save-bar.visible { display: flex; }
+    /* Clickable saha name */
+    .saha-name-btn {
+      background: none; border: none; color: var(--text-primary);
+      cursor: pointer; font-family: inherit; font-size: inherit;
+      font-weight: 500; padding: 0; text-align: left;
+      transition: color 0.15s; text-decoration: none;
+    }
+    .saha-name-btn:hover { color: #a78bfa; text-decoration: underline; }
+
+    /* MML Voltage button & badge */
+    .mml-volt-btn {
+      cursor: pointer; font-size: 0.7rem; font-weight: 700;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fbbf24;
+      border-radius: 6px; padding: 1px 6px;
+      transition: all 0.2s; line-height: 1.5;
+      white-space: nowrap;
+      font-family: 'Inter', sans-serif;
+    }
+    .mml-volt-btn:hover {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: #f59e0b;
+      transform: scale(1.05);
+    }
+    .mml-volt-btn:disabled {
+      cursor: default; opacity: 0.6; transform: none;
+    }
+    .mml-volt-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 0.72rem; font-weight: 700;
+      background: linear-gradient(135deg, rgba(16,185,129,0.18), rgba(5,150,105,0.12));
+      border: 1px solid rgba(16,185,129,0.35);
+      color: #34d399;
+      border-radius: 6px; padding: 1px 7px;
+      margin-left: 3px;
+      white-space: nowrap;
+      animation: volt-appear 0.35s ease;
+    }
+    .mml-volt-badge.error {
+      background: rgba(239,68,68,0.1);
+      border-color: rgba(239,68,68,0.3);
+      color: #f87171;
+    }
+    @keyframes volt-appear {
+      from { opacity: 0; transform: scale(0.85); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>⚡ AEDAŞ & MEDAŞ & OEDAŞ Kesinti Takip</h1>
+      <p class="subtitle">Antalya · Burdur · Isparta · Konya · Karaman · Afyonkarahisar — Planlı kesinti & aktif arıza takibi</p>
+      <div id="ocr-header-btn-wrap" style="display:none; margin-top: 0.4rem;">
+        <button class="btn secondary btn-sm" onclick="openOcrModal()" style="font-size:0.8rem; padding:0.3rem 0.75rem; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:#34d399;">📸 Ekran Tara (OCR)</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Excel & Fetch Section -->
+      <section class="card excel-loader">
+        <div class="loader-header">
+          <div>
+            <h2>📁 Saha Listesi</h2>
+            <p>Excel dosyasını aşağıya sürükleyin, gözatın veya EXE klasörüne koyun.</p>
+          </div>
+          <div class="loader-actions" style="display:flex; gap:0.5rem;">
+            <button class="btn secondary" onclick="browseExcel()">📂 Dosya Seç</button>
+            <button class="btn secondary" id="refresh-btn" onclick="loadExcelList()">🔄 Yenile</button>
+          </div>
+        </div>
+        <div id="excel-list" class="excel-file-list">
+          <div class="loading-spinner">Dosyalar taranıyor...</div>
+        </div>
+        <div id="drop-zone" class="drop-zone">
+          <div class="drop-zone-icon">📥</div>
+          <div class="drop-zone-text">Excel dosyasını buraya sürükleyip bırakın</div>
+          <div class="drop-zone-hint">.xlsx veya .xls dosyaları kabul edilir</div>
+        </div>
+        <div id="loader-status" class="status-msg"></div>
+      </section>
+
+      <!-- Master Search -->
+      <section class="master-search-section" id="master-search-section" style="display:none;">
+        <input type="text" id="master-search" class="master-search-box" placeholder="🔍 Saha adı, mahalle veya ilçe ara — planlı ve arıza tüm sonuçlar gelir..." oninput="onMasterSearch()" />
+        <div class="master-search-hint">Planlı mı arıza mı bilmeden arayın — eşleşen her şeyi gösterir.</div>
+      </section>
+
+      <!-- Category Tabs -->
+      <section id="category-section" style="display:none;">
+        <div class="category-tabs">
+          <button class="category-tab active-planli" id="tab-planli" onclick="selectCategory('planli')">
+            📅 Planlı <span class="category-badge badge-planli" id="badge-planli">0</span>
+          </button>
+          <button class="category-tab" id="tab-ariza" onclick="selectCategory('ariza')">
+            🚨 Arıza <span class="category-badge badge-ariza" id="badge-ariza">0</span>
+          </button>
+          <button class="category-tab" id="tab-takip" onclick="selectCategory('takip')">
+            ⭐ Takip <span class="category-badge badge-takip" id="badge-takip">0</span>
+          </button>
+          <button class="category-tab" id="tab-sahalar" onclick="selectCategory('sahalar')">
+            📋 Tüm Sahalar <span class="category-badge badge-sahalar" id="badge-sahalar">0</span>
+          </button>
+          <button class="category-tab" id="tab-ows" onclick="selectCategory('ows')">
+            📡 Canlı Sistem <span class="category-badge badge-ows" id="badge-ows" style="background:#7c3aed;">●</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Canlı Sistem connection bar -->
+      <section class="card" id="ows-section" style="display:none; padding:0.75rem 1rem;">
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <strong style="color:#c4b5fd; font-size:0.85rem; white-space:nowrap;">📡 Canlı Sistem</strong>
+          <div id="ows-conn-badge" style="font-size:0.72rem; padding:0.15rem 0.5rem; border-radius:10px;
+            background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#f87171; white-space:nowrap;">● Bekleniyor</div>
+
+          <button class="btn primary" onclick="owsLaunchChrome()" id="ows-launch-btn"
+                  style="padding:0.35rem 0.85rem; font-size:0.8rem; white-space:nowrap; background:linear-gradient(135deg,#3b82f6,#7c3aed);">🚀 Chrome'u Aç & Bağlan</button>
+
+          <input id="ows-url-input" type="text"
+                 style="flex:1; min-width:160px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+                 border-radius:6px; padding:0.3rem 0.6rem; color:var(--text-primary); font-size:0.8rem;"
+                 placeholder="https://10.122.212.7:31943/ossfacewebsite/..." />
+
+          <div style="width:1px; height:20px; background:rgba(255,255,255,0.12);"></div>
+
+          <button class="btn secondary" onclick="owsFetch()" id="ows-fetch-btn"
+                  style="padding:0.35rem 0.75rem; font-size:0.8rem; white-space:nowrap;">📡 Alarmları Çek</button>
+
+          <button class="btn secondary" onclick="fetchAllMmlVoltages()" id="bulk-mml-btn"
+                  style="padding:0.35rem 0.85rem; font-size:0.8rem; white-space:nowrap; background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; border:none; font-weight:600;"
+                  title="Canlı sistemdeki tüm sahalar için sırayla DSP UPEU çalıştırır ve voltajları ekrana yazar">⚡ Tüm Sahaların Voltajını Sorgula (Toplu MML)</button>
+
+          <input id="ows-keyword-input" type="text" value="mains"
+                 style="width:90px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+                 border-radius:6px; padding:0.3rem 0.5rem; color:var(--text-primary); font-size:0.8rem;"
+                 placeholder="filtre..." />
+
+          <select id="ows-refresh-select" onchange="owsSetAutoRefresh()"
+                  style="background:#1e1e2e; border:1px solid rgba(255,255,255,0.15); color:var(--text-primary);
+                  border-radius:6px; padding:0.3rem 0.4rem; font-size:0.78rem;">
+            <option value="0">⏹ Oto. Kapat</option>
+            <option value="10">10 sn (Hızlı)</option>
+            <option value="30" selected>30 sn (Oto)</option>
+            <option value="60">1 dk</option>
+            <option value="120">2 dk</option>
+          </select>
+
+          <button class="btn secondary" onclick="owsPageInfo()" title="Sayfa yapısını keşfet"
+                  style="padding:0.3rem 0.5rem; font-size:0.78rem;">🔍</button>
+          <span id="ows-status-text" style="font-size:0.78rem; color:var(--text-secondary);"></span>
+          <span id="ows-last-refresh" style="font-size:0.72rem; color:var(--text-secondary); margin-left:auto;"></span>
+        </div>
+        <div style="font-size:0.72rem; color:var(--text-secondary); margin-top:0.4rem;">
+          💡 <strong>Nasıl Çalışır?</strong> Chrome'u bu butonla açıp sisteme giriş yapın — alarmlar arka planda <u>tıklamasız</u> her 30 saniyede bir otomatik çekilir ve Excel listenizdeki sahalarla eşleştirilir.
+        </div>
+        <!-- Kesfet output -->
+        <details id="ows-debug-details" style="margin-top:0.5rem;">
+          <summary style="cursor:pointer; font-size:0.72rem; color:var(--text-secondary);">🔧 Keşfet sonucu</summary>
+          <pre id="ows-debug-out" style="background:rgba(0,0,0,0.3); border-radius:6px; padding:0.6rem;
+            font-size:0.7rem; max-height:250px; overflow:auto; margin-top:0.4rem; white-space:pre-wrap;"></pre>
+        </details>
+      </section>
+
+      <!-- Date Filter Tabs (only for Planlı) -->
+      <section class="card date-filter-section" id="date-section" style="display:none;">
+        <h2>📅 Gün Seçimi</h2>
+        <div class="date-tabs" id="date-tabs"></div>
+      </section>
+
+      <!-- Stats Dashboard -->
+      <section class="dashboard" id="dashboard" style="display:none;">
+        <div class="card stat-card">
+          <h3>📊 Toplam Planlı Kesinti</h3>
+          <div class="stat-value" id="stat-total">0</div>
+          <p class="stat-sub">tüm ilçeler</p>
+        </div>
+        <div class="card stat-card planned">
+          <h3>🏗️ Etkilenen Saha (Planlı)</h3>
+          <div class="stat-value" id="stat-affected">0</div>
+          <p class="stat-sub">seçili gün</p>
+        </div>
+        <div class="card stat-card danger">
+          <h3>🚨 Aktif Arıza Eşleşmesi</h3>
+          <div class="stat-value" id="stat-active">0</div>
+          <p class="stat-sub">anlık</p>
+        </div>
+        <div class="card stat-card warning">
+          <h3>📋 Takip Edilen Saha</h3>
+          <div class="stat-value" id="stat-stations">0</div>
+          <p class="stat-sub">Excel'den</p>
+        </div>
+      </section>
+
+      <!-- Results Table -->
+      <section class="card results" id="results-section" style="display:none;">
+        <div class="results-header">
+          <div class="results-header-left" style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <h2 id="results-title">⚠️ Etkilenen Sahalar</h2>
+            <span class="results-count" id="results-count"></span>
+            <button class="btn secondary btn-sm" onclick="exportToExcel()" style="padding: 0.35rem 0.7rem; font-size: 0.75rem;">📥 Excel'e Aktar</button>
+            <button class="btn primary btn-sm" onclick="openBulkPinModal()" style="padding: 0.35rem 0.7rem; font-size: 0.75rem; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24;">📥 Toplu Takip Ekle</button>
+            <button id="clear-pins-btn" class="btn secondary btn-sm" onclick="clearAllPins()" style="display:none; padding: 0.35rem 0.7rem; font-size: 0.75rem; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #f87171;">🗑️ Takibi Temizle</button>
+            <span id="auto-refresh-badge" class="refresh-badge" style="display: none;">
+              <span class="pulse-dot"></span>
+              <span>3 dk'da bir otomatik yenileme aktif (Son yenileme: <span id="last-update-time">-</span>)</span>
+            </span>
+            <span id="pin-sort-container" style="display: none; align-items: center; gap: 0.35rem; font-size: 0.75rem; color: var(--text-secondary); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.2); padding: 0.35rem 0.65rem; border-radius: 6px;">
+              <input type="checkbox" id="pin-sort-check" onchange="renderTable()" checked style="cursor: pointer;" />
+              <label for="pin-sort-check" style="cursor: pointer; font-weight: 500; color: #fbbf24; margin: 0; user-select: none;">Takip Sırasına Göre Listele</label>
+            </span>
+          </div>
+          <div class="results-search-container">
+            <input type="text" id="search-input" class="search-box" placeholder="🔍 Saha, mahalle veya neden ara..." oninput="renderTable()" />
+          </div>
+        </div>
+        <div class="table-container">
+          <table id="results-table">
+            <thead>
+              <tr>
+                <th data-column="tip" style="width: 80px; display:none;" onclick="sortTable('tip')" id="th-tip">Tip <span class="sort-icon"></span></th>
+                <th data-column="saha" style="width: 250px;" onclick="sortTable('saha')">Saha <span class="sort-icon"></span></th>
+                <th data-column="il" style="width: 100px;" onclick="sortTable('il')">İl <span class="sort-icon"></span></th>
+                <th data-column="ilce" style="width: 140px;" onclick="sortTable('ilce')">İlçe <span class="sort-icon"></span></th>
+                <th data-column="mahalle" style="width: 280px;" onclick="sortTable('mahalle')">Mahalle <span class="sort-icon"></span></th>
+                <th data-column="tarih" style="width: 120px;" onclick="sortTable('tarih')" id="th-tarih">Tarih <span class="sort-icon"></span></th>
+                <th data-column="baslangic" style="width: 150px;" onclick="sortTable('baslangic')" id="th-saat">Saat Aralığı <span class="sort-icon"></span></th>
+                <th data-column="neden" style="width: 250px;" onclick="sortTable('neden')" id="th-neden">Neden <span class="sort-icon"></span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" class="empty-state">Analiz bekleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bulk Pin Modal -->
+    <div id="bulk-pin-modal" class="modal-overlay" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>📥 Toplu Saha Takip Ekle</h3>
+          <button class="close-btn" onclick="closeBulkPinModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-hint">Alarm ekranınızdan kopyaladığınız saha isimlerini/kodlarını aşağıya yapıştırın (Her satıra bir saha gelecek şekilde):</p>
+          <textarea id="bulk-pin-input" rows="10" placeholder="Örn:&#10;GL03_Y6551_IHSANIYE_AYAZINI_ECOSITE_OD_SAAC&#10;GL15_53321_CAVDIR_KOZAGAC_ECOSITE_OD"></textarea>
+          <div id="bulk-pin-status" class="bulk-status-msg"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn secondary" onclick="closeBulkPinModal()">İptal</button>
+          <button class="btn primary" onclick="processBulkPin()" style="background: #fbbf24; color: #000; border: none;">Takibe Ekle</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Note Modal -->
+    <div id="note-modal" class="modal-overlay" style="display: none;">
+      <div class="modal-content" style="max-width: 420px;">
+        <div class="modal-header">
+          <h3>📝 Saha Notu</h3>
+          <button class="close-btn" onclick="closeNoteModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-hint" id="note-modal-saha-name" style="font-weight:600; color: var(--text-primary); margin-bottom: 0.5rem;"></p>
+          <p class="modal-hint">İşaret / emoji seçin:</p>
+          <div class="flag-picker" id="flag-picker">
+            <button onclick="selectFlag('')" data-flag="">— Yok</button>
+            <button onclick="selectFlag('⚠️')" data-flag="⚠️">⚠️</button>
+            <button onclick="selectFlag('🔴')" data-flag="🔴">🔴</button>
+            <button onclick="selectFlag('🟡')" data-flag="🟡">🟡</button>
+            <button onclick="selectFlag('🟢')" data-flag="🟢">🟢</button>
+            <button onclick="selectFlag('📌')" data-flag="📌">📌</button>
+            <button onclick="selectFlag('💡')" data-flag="💡">💡</button>
+            <button onclick="selectFlag('✅')" data-flag="✅">✅</button>
+            <button onclick="selectFlag('❌')" data-flag="❌">❌</button>
+          </div>
+          <p class="modal-hint" style="margin-top: 0.75rem;">Not (isteğe bağlı):</p>
+          <textarea id="note-modal-input" rows="3" placeholder="Notunuzu buraya yazın..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn secondary" onclick="clearNote()">🗑️ Notu Sil</button>
+          <button class="btn secondary" onclick="closeNoteModal()">İptal</button>
+          <button class="btn primary" onclick="saveNote()" style="background: #c4b5fd; color: #000; border: none;">Kaydet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manual Station Mapping Modal -->
+    <div id="manual-map-modal" class="modal-overlay" style="display: none;">
+      <div class="modal-content" style="max-width: 540px;">
+        <div class="modal-header">
+          <h3>🔗 Saha Manuel Eşleştirme</h3>
+          <button class="close-btn" onclick="closeManualMapModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-hint">Aşağıdaki canlı alarmı Excel listenizdeki doğru saha ile eşleştirin:</p>
+          <div style="background: rgba(255,255,255,0.06); padding: 0.6rem 0.8rem; border-radius: 8px; font-weight: 600; color: #fbbf24; font-size: 0.85rem;" id="manual-map-raw-name"></div>
+
+          <input type="text" id="manual-map-search" placeholder="Excel sahalarında ara (isim veya kod)..." oninput="filterManualMapList()" style="width: 100%; margin-top: 0.75rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.4rem 0.7rem; color: #fff; font-size: 0.85rem;" />
+
+          <div id="manual-map-list" style="max-height: 260px; overflow-y: auto; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.35rem;"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn secondary" id="manual-map-clear-btn" onclick="clearManualMapping()" style="display:none; color: #f87171;">🗑️ Eşleştirmeyi Sıfırla</button>
+          <button class="btn secondary" onclick="closeManualMapModal()">Kapat</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Station Detail Drawer -->
+    <div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+    <div class="station-drawer" id="station-drawer">
+      <div class="drawer-header">
+        <div class="drawer-saha-title" id="drawer-saha-name"></div>
+        <button class="drawer-close-btn" onclick="closeDrawer()" title="Kapat">×</button>
+      </div>
+      <div class="drawer-body">
+        <!-- Priority fields -->
+        <div class="drawer-priority-grid" id="drawer-priority-grid">
+          <div class="drawer-field" style="grid-column:1/-1;">
+            <span class="drawer-field-label">Şehir</span>
+            <span class="drawer-field-value" id="dp-il">-</span>
+          </div>
+          <div class="drawer-field">
+            <span class="drawer-field-label">İlçe</span>
+            <span class="drawer-field-value" id="dp-ilce">-</span>
+          </div>
+          <div class="drawer-field">
+            <span class="drawer-field-label">Mahalle</span>
+            <span class="drawer-field-value" id="dp-mahalle">-</span>
+          </div>
+        </div>
+
+        <!-- Outage info -->
+        <div class="drawer-outage-box ok" id="drawer-outage-box">
+          <div style="font-weight:600; color:#34d399;">✔️ Aktif kesinti veya arıza yok</div>
+        </div>
+
+        <!-- Extra Excel columns -->
+        <div id="drawer-extra-wrap" style="display:none;">
+          <div class="drawer-extra-header">
+            <span class="drawer-extra-title">📋 Excel Verileri (Düzenlenebilir)</span>
+            <span style="font-size:0.7rem; color:var(--text-secondary); opacity:0.7;">Fare ile kaydırın →</span>
+          </div>
+          <div class="drawer-extra-scroll" style="margin-top:0.5rem;">
+            <div class="drawer-extra-flex" id="drawer-extra-flex"></div>
+          </div>
+          <!-- Save bar -->
+          <div class="drawer-save-bar" id="drawer-save-bar">
+            <span>Kaydedilmemiş değişiklik var</span>
+            <button id="drawer-save-btn" class="btn primary" onclick="saveDrawerChanges()" style="margin-left:auto; padding:0.3rem 0.75rem; font-size:0.8rem; background:#fbbf24; color:#000; border:none;">💾 Kaydet</button>
+            <button class="btn secondary" onclick="discardDrawerChanges()" style="padding:0.3rem 0.65rem; font-size:0.8rem;">İptal</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OCR Modal -->
+    <div id="ocr-modal" class="modal-overlay" style="display:none;">
+      <div class="modal-content" style="max-width:560px;">
+        <div class="modal-header" style="border-bottom-color:rgba(16,185,129,0.2);">
+          <h3 style="color:#34d399;">📸 Ekran Tara (OCR)</h3>
+          <button class="close-btn" onclick="closeOcrModal()">×</button>
+        </div>
+        <div class="modal-body" style="gap:0.9rem;">
+
+          <!-- Region selector -->
+          <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+            <span style="font-size:0.82rem; color:var(--text-secondary);">Seçili bölge:</span>
+            <span id="ocr-region-chip" class="ocr-region-chip">— Henüz seçilmedi</span>
+            <button class="btn secondary btn-sm" id="ocr-select-btn" onclick="ocrSelectRegion()" style="font-size:0.78rem; padding:0.3rem 0.65rem;">📌 Bölge Seç</button>
+          </div>
+
+          <!-- Scan controls -->
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <button class="btn primary" id="ocr-scan-btn" onclick="ocrRunScan()" style="font-size:0.82rem; padding:0.35rem 0.9rem; background:#10b981; border:none; color:#fff;" disabled>🔍 Şimdi Tara</button>
+            <span class="ocr-scan-spinner" id="ocr-spinner">⏳ Taranıyor...</span>
+          </div>
+
+          <!-- Auto-scan bar -->
+          <div class="ocr-autoscan-bar">
+            <label>⏲️ Otomatik tarama:</label>
+            <select id="ocr-interval-select" onchange="ocrSetAutoScan()">
+              <option value="0">Kapalı</option>
+              <option value="60">Her 1 dakika</option>
+              <option value="120">Her 2 dakika</option>
+              <option value="180">Her 3 dakika</option>
+              <option value="300">Her 5 dakika</option>
+              <option value="600">Her 10 dakika</option>
+            </select>
+            <span id="ocr-autoscan-status"></span>
+          </div>
+
+          <!-- Raw OCR text -->
+          <div>
+            <p class="modal-hint" style="margin-bottom:0.3rem;">OCR ile okunan metin:</p>
+            <textarea class="ocr-raw-text" id="ocr-raw-text" readonly placeholder="Tarama yapıldığında burada görünür..."></textarea>
+          </div>
+
+          <!-- Matched stations -->
+          <div id="ocr-match-section" style="display:none;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.4rem;">
+              <p class="modal-hint" style="margin:0;">Eşleşen sahalar (<span id="ocr-match-count">0</span>):</p>
+              <div style="display:flex; gap:0.4rem;">
+                <button class="btn secondary btn-sm" onclick="ocrCheckAll(true)" style="font-size:0.72rem; padding:0.2rem 0.5rem;">Tümünü Seç</button>
+                <button class="btn secondary btn-sm" onclick="ocrCheckAll(false)" style="font-size:0.72rem; padding:0.2rem 0.5rem;">Hiçbirini Seçme</button>
+              </div>
+            </div>
+            <div class="ocr-match-list" id="ocr-match-list"></div>
+            <button class="btn primary" onclick="ocrAddChecked()" style="margin-top:0.6rem; background:#10b981; border:none; color:#fff; font-size:0.85rem;">Takibe Ekle → Takip Listesi</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let apiReady = false;
+    let allMatched = [];       // planned
+    let allActiveMatched = []; // active outages
+    let allStations = [];      // all stations from Excel
+    let allDates = [];
+    let selectedDate = 'all';
+    let selectedCategory = 'planli';
+    let sortStack = [{column: 'saha', direction: 'asc'}];
+    let activeFilename = null;
+    let autoRefreshInterval = null;
+    let pinnedSahas = [];  // Array — unshift() adds to front, preserves insertion order
+    let pinnedSahaMeta = {}; // { sahaName: { flag: '⚠️', note: 'metin' } }
+    let _noteModalSaha = null; // currently editing saha
+    let _selectedFlag = '';    // flag picked in note modal
+    let isResizing = false;
+    let lastRenderedData = [];
+    let extraColNames = [];    // extra Excel column names
+    let stationDataMap = {};   // sahaName -> full station data incl. extra cols
+
+    // OCR state
+    let _ocrAutoScanTimer = null;
+    let _ocrMatches = []; // last matched station names from OCR
+
+    // Drawer state
+    let _drawerSaha = null;
+    let _drawerModifiedFields = {};
+    
+    // OWS State
+    let _owsStationNames = [];
+    let _owsStationItems = [];
+
+    // Custom Station Mappings State
+    let customStationMappings = {};
+    try {
+      customStationMappings = JSON.parse(localStorage.getItem('customStationMappings') || '{}');
+    } catch (e) {
+      customStationMappings = {};
+    }
+
+    let _mapModalRawName = '';
+
+    // MML Voltage cache: { sahaName: { loading: bool, voltage: string, error: string } }
+    let mmlVoltageCache = {};
+
+    function openManualMapModal(rawName) {
+      _mapModalRawName = rawName;
+      document.getElementById('manual-map-raw-name').textContent = rawName;
+      document.getElementById('manual-map-search').value = '';
+
+      const clearBtn = document.getElementById('manual-map-clear-btn');
+      if (customStationMappings[rawName]) {
+        clearBtn.style.display = '';
+      } else {
+        clearBtn.style.display = 'none';
+      }
+
+      filterManualMapList();
+      document.getElementById('manual-map-modal').style.display = 'flex';
+    }
+
+    function closeManualMapModal() {
+      document.getElementById('manual-map-modal').style.display = 'none';
+      _mapModalRawName = '';
+    }
+
+    function filterManualMapList() {
+      const query = (document.getElementById('manual-map-search').value || '').trim().toLowerCase();
+      const listEl = document.getElementById('manual-map-list');
+
+      let html = '';
+      const currentMapped = customStationMappings[_mapModalRawName];
+
+      const filteredStations = allStations.filter(s => {
+        if (!query) return true;
+        const txt = (s.saha + ' ' + s.il + ' ' + s.ilce + ' ' + s.mahalle + ' ' + Object.values(s.extra || {}).join(' ')).toLowerCase();
+        return txt.includes(query);
+      });
+
+      if (filteredStations.length === 0) {
+        listEl.innerHTML = '<div style="padding:0.75rem; color:var(--text-secondary); font-size:0.8rem; text-align:center;">Uygun saha bulunamadı.</div>';
+        return;
+      }
+
+      filteredStations.slice(0, 100).forEach(s => {
+        const isSelected = currentMapped === s.saha;
+        const extraStr = s.extra ? Object.entries(s.extra).map(([k, v]) => `${k}: ${v}`).join(' | ') : '';
+        html += `
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:0.45rem 0.65rem; background:${isSelected ? 'rgba(59,130,246,0.2)' : 'rgba(255,255,255,0.04)'}; border:1px solid ${isSelected ? '#3b82f6' : 'rgba(255,255,255,0.08)'}; border-radius:6px;">
+            <div>
+              <div style="font-weight:600; font-size:0.83rem; color:${isSelected ? '#60a5fa' : '#fff'};">${s.saha} ${isSelected ? '✓ (Eşleştirilmiş)' : ''}</div>
+              <div style="font-size:0.72rem; color:var(--text-secondary);">${s.il} / ${s.ilce} / ${s.mahalle} ${extraStr ? ' • ' + extraStr : ''}</div>
+            </div>
+            <button class="btn primary btn-sm" onclick="saveManualMapping('${(s.saha || '').replace(/'/g, "\\'")}')" style="padding:0.25rem 0.6rem; font-size:0.76rem; background:${isSelected ? '#10b981' : '#3b82f6'}; border:none; color:#fff;">
+              ${isSelected ? 'Seçili' : 'Seç & Eşleştir'}
+            </button>
+          </div>`;
+      });
+
+      listEl.innerHTML = html;
+    }
+
+    function saveManualMapping(sahaName) {
+      if (!_mapModalRawName) return;
+      customStationMappings[_mapModalRawName] = sahaName;
+      localStorage.setItem('customStationMappings', JSON.stringify(customStationMappings));
+      closeManualMapModal();
+      renderTable();
+    }
+
+    function clearManualMapping() {
+      if (!_mapModalRawName) return;
+      delete customStationMappings[_mapModalRawName];
+      localStorage.setItem('customStationMappings', JSON.stringify(customStationMappings));
+      closeManualMapModal();
+      renderTable();
+    }
+
+    // -------- MML Voltage Fetch --------
+
+    // Directly update the voltage badge in the row for sahaName without a full renderTable()
+    function _updateVoltBadge(sahaName) {
+      if (!sahaName) return;
+      const cached = mmlVoltageCache[sahaName];
+      if (!cached) return;
+
+      const normSearch = normalizeTr(sahaName);
+
+      // Find the td-saha-wrap that contains sahaName text or button
+      const allWraps = document.querySelectorAll('.td-saha-wrap');
+      for (const wrap of allWraps) {
+        const nameBtn = wrap.querySelector('.saha-name-btn');
+        if (!nameBtn) continue;
+        const btnTxt = nameBtn.textContent.trim();
+        const normBtn = normalizeTr(btnTxt);
+
+        if (!normBtn.includes(normSearch) && !normSearch.includes(normBtn)) continue;
+
+        // Found the right row — update its volt elements
+        const safeKey = btnTxt.replace(/'/g, "\\'");
+        let voltBtnHtml = '';
+        if (cached.voltage) {
+          voltBtnHtml = `<button class="mml-volt-btn" onclick="event.stopPropagation(); fetchMmlVoltage('${safeKey}')" title="Voltajı yenile — DSP UPEU">⚡</button><span class="mml-volt-badge" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4); padding:0.15rem 0.45rem; border-radius:6px; font-weight:700; font-size:0.78rem; margin-left:0.35rem;" title="Input Voltage (DSP UPEU)">⚡ ${cached.voltage}</span>`;
+        } else if (cached.loading) {
+          voltBtnHtml = `<button class="mml-volt-btn" disabled title="Sorgulanıyor...">⏳</button><span class="mml-volt-badge" style="color:#fbbf24; font-size:0.75rem; margin-left:0.35rem;">Sorgulanıyor...</span>`;
+        } else if (cached.error) {
+          voltBtnHtml = `<button class="mml-volt-btn" onclick="event.stopPropagation(); fetchMmlVoltage('${safeKey}')" title="Hata: ${(cached.error||'').substring(0,80)} — Tekrar dene">⚡ !</button><span class="mml-volt-badge" style="color:#f87171; font-size:0.72rem; margin-left:0.35rem;" title="${(cached.error||'').replace(/"/g, '&quot;')}">❌ ${(cached.error||'').substring(0,25)}...</span>`;
+        } else {
+          voltBtnHtml = `<button class="mml-volt-btn" onclick="event.stopPropagation(); fetchMmlVoltage('${safeKey}')" title="Voltajı sorgula — DSP UPEU komutu">⚡ V?</button>`;
+        }
+
+        // Remove old volt elements and inject new ones
+        wrap.querySelectorAll('.mml-volt-btn, .mml-volt-badge').forEach(el => el.remove());
+        wrap.insertAdjacentHTML('beforeend', voltBtnHtml);
+      }
+    }
+
+    async function fetchMmlVoltage(sahaName) {
+      if (!sahaName) return;
+
+      // Find matched station name if mapped
+      let matchedSahaName = null;
+      if (typeof findExcelStation === 'function') {
+        const st = findExcelStation(sahaName);
+        if (st && st.saha) matchedSahaName = st.saha;
+      }
+
+      // Mark as loading in both keys
+      mmlVoltageCache[sahaName] = { loading: true };
+      if (matchedSahaName) mmlVoltageCache[matchedSahaName] = { loading: true };
+
+      _updateVoltBadge(sahaName);
+      if (matchedSahaName) _updateVoltBadge(matchedSahaName);
+
+      try {
+        const result = await window.pywebview.api.run_mml_command(sahaName);
+        console.log('[MML Result]', result);
+
+        // Print detailed debug logs to Keşfet panel
+        const debugBox = document.getElementById('ows-debug-out');
+        const debugDetails = document.getElementById('ows-debug-details');
+        if (debugBox && result) {
+          let logStr = `=== MML SORGUSU: ${sahaName} ===\n`;
+          logStr += `Sonuç: ${result.success ? 'BAŞARILI (' + result.voltage + ')' : 'HATA: ' + result.error}\n`;
+          if (result.logs) logStr += `\nAdım Adım Loglar:\n` + result.logs.join('\n') + `\n`;
+          if (result.snippet) logStr += `\nSayfa Çıktı Özeti (Snippet):\n` + result.snippet + `\n`;
+          debugBox.textContent = logStr;
+          if (debugDetails) debugDetails.open = true;
+        }
+
+        if (result && result.success && result.voltage) {
+          mmlVoltageCache[sahaName] = { voltage: result.voltage };
+          if (matchedSahaName) mmlVoltageCache[matchedSahaName] = { voltage: result.voltage };
+        } else {
+          const errMsg = (result && result.error) ? result.error : 'Input Voltage bulunamadı.';
+          mmlVoltageCache[sahaName] = { error: errMsg };
+          if (matchedSahaName) mmlVoltageCache[matchedSahaName] = { error: errMsg };
+          console.warn('[MML]', sahaName, errMsg, result ? result.logs : '');
+        }
+      } catch (e) {
+        mmlVoltageCache[sahaName] = { error: e.message || 'Bilinmeyen hata.' };
+        if (matchedSahaName) mmlVoltageCache[matchedSahaName] = { error: e.message || 'Bilinmeyen hata.' };
+      }
+
+      _updateVoltBadge(sahaName);
+      if (matchedSahaName) _updateVoltBadge(matchedSahaName);
+      renderTable();
+    }
+
+    let isBulkMmlRunning = false;
+
+    async function fetchAllMmlVoltages() {
+      if (isBulkMmlRunning) {
+        alert("Toplu voltaj sorgulaması zaten devam ediyor...");
+        return;
+      }
+
+      // Determine list: _owsStationItems (array of {name,...}) or _owsStationNames (array of strings)
+      const owsList = (_owsStationItems && _owsStationItems.length > 0)
+        ? _owsStationItems
+        : (_owsStationNames && _owsStationNames.length > 0 ? _owsStationNames.map(n => ({ name: n })) : []);
+
+      if (owsList.length === 0) {
+        alert("Canlı sistemde (OWS) sorgulanacak saha bulunamadı. Önce OWS verisini yükleyin.");
+        return;
+      }
+
+      isBulkMmlRunning = true;
+      const bulkBtn = document.getElementById('bulk-mml-btn');
+      if (bulkBtn) {
+        bulkBtn.disabled = true;
+        bulkBtn.innerHTML = '⚡ Sorgulanıyor (0/' + owsList.length + ')...';
+      }
+
+      let count = 0;
+      for (const item of owsList) {
+        if (!isBulkMmlRunning) break;
+        const sahaName = typeof item === 'string' ? item : (item.name || item._rawName || item.saha);
+        if (!sahaName) continue;
+
+        count++;
+        if (bulkBtn) {
+          bulkBtn.innerHTML = `⚡ (${count}/${owsList.length}) ${sahaName}...`;
+        }
+
+        console.log(`[Bulk MML] (${count}/${owsList.length}) Querying: ${sahaName}`);
+
+        // Timeout guard: KEİSK / unreachable sites — skip after 28 seconds
+        const TIMEOUT_MS = 28000;
+        try {
+          await Promise.race([
+            fetchMmlVoltage(sahaName),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Zaman aşımı')), TIMEOUT_MS))
+          ]);
+        } catch (e) {
+          mmlVoltageCache[sahaName] = { error: 'Zaman aşımı — saha yanıt vermedi (KEİSK?)' };
+          _updateVoltBadge(sahaName);
+          console.warn(`[Bulk MML] TIMEOUT for ${sahaName}`);
+        }
+
+        await new Promise(r => setTimeout(r, 400)); // short pause between sites
+      }
+
+      isBulkMmlRunning = false;
+      if (bulkBtn) {
+        bulkBtn.disabled = false;
+        bulkBtn.innerHTML = '⚡ Tüm Sahaların Voltajını Sorgula (Toplu MML)';
+      }
+    }
+
+    function normalizeTr(s) {
+      if (!s) return '';
+      s = s.toString().toUpperCase();
+      const trMap = {
+        'İ': 'I', 'ı': 'I', 'I': 'I', 'i': 'I',
+        'Ş': 'S', 'ş': 'S',
+        'Ğ': 'G', 'ğ': 'G',
+        'Ü': 'U', 'ü': 'U',
+        'Ö': 'O', 'ö': 'O',
+        'Ç': 'C', 'ç': 'C'
+      };
+      return s.split('').map(c => trMap[c] || c).join('').trim();
+    }
+
+    function setStatus(text, type) {
+      const el = document.getElementById('loader-status');
+      el.textContent = text;
+      el.className = 'status-msg' + (type ? ' ' + type : '');
+    }
+
+    async function loadExcelList() {
+      const container = document.getElementById('excel-list');
+      try {
+        const files = await window.pywebview.api.find_excel_files();
+        if (files.length === 0) {
+          container.innerHTML = `
+            <div class="no-files">
+              <span class="no-files-icon">📂</span>
+              <p>Klasörde Excel dosyası bulunamadı.</p>
+              <p class="hint">.xlsx dosyasını uygulama klasörüne kopyalayın.</p>
+            </div>`;
+        } else {
+          let html = '<div class="file-cards">';
+          files.forEach(f => {
+            html += `
+              <div class="file-card">
+                <div class="file-info">
+                  <span class="file-icon">📊</span>
+                  <div>
+                    <div class="file-name">${f.name}</div>
+                    <div class="file-size">${f.size} KB</div>
+                  </div>
+                </div>
+                <button class="btn primary analyze-btn" onclick="runAnalysis('${f.name.replace(/'/g, "\\'")}')">🔍 Kesintileri Çek ve Karşılaştır</button>
+              </div>`;
+          });
+          html += '</div>';
+          container.innerHTML = html;
+        }
+      } catch (e) {
+        container.innerHTML = '<div class="no-files"><p>Hata: ' + e.message + '</p></div>';
+      }
+    }
+
+    function formatTime(dtStr) {
+      if (!dtStr) return '-';
+      const parts = dtStr.split(' ');
+      return parts.length > 1 ? parts[1].substring(0, 5) : dtStr;
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const parts = dateStr.split('-');
+      if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}`;
+      return dateStr;
+    }
+
+    function updateUIForCategory(cat) {
+      // Show/hide date filter (only for planli)
+      document.getElementById('date-section').style.display = cat === 'planli' ? '' : 'none';
+
+      // Show/hide pin sort checkbox and clear button (only for takip)
+      const pinSortContainer = document.getElementById('pin-sort-container');
+      if (pinSortContainer) {
+        pinSortContainer.style.display = (cat === 'takip' || cat === 'ows') ? 'inline-flex' : 'none';
+      }
+      const clearPinsBtn = document.getElementById('clear-pins-btn');
+      if (clearPinsBtn) {
+        clearPinsBtn.style.display = cat === 'takip' ? '' : 'none';
+      }
+
+      // Update table headers
+      const thTip = document.getElementById('th-tip');
+      const thTarih = document.getElementById('th-tarih');
+      const thSaat = document.getElementById('th-saat');
+      const thNeden = document.getElementById('th-neden');
+
+      const titles = {
+        planli: '⚠️ Etkilenen Sahalar',
+        ariza: '🚨 Aktif Arızadan Etkilenen Sahalar',
+        all: '🔍 Arama Sonuçları',
+        msearch: '🔍 Saha Arama Sonuçları (Kesintili & Kesintisiz)',
+        takip: '⭐ Takip Edilen Sahalar',
+        sahalar: '📋 Tüm Saha Listesi',
+        ows: '🖥️ OWS — Mains Alarm Sahaları'
+      };
+      document.getElementById('results-title').textContent = titles[cat] || '';
+
+      if (cat === 'ariza') {
+        thTip.style.display = 'none';
+        thTarih.style.display = 'none';
+        thSaat.style.display = '';
+        thNeden.style.display = '';
+      } else if (cat === 'ows') {
+        thTip.style.display = '';
+        thTarih.style.display = 'none';
+        thSaat.style.display = 'none';
+        thNeden.style.display = '';
+      } else if (cat === 'all' || cat === 'msearch' || cat === 'takip') {
+        thTip.style.display = '';
+        thTarih.style.display = '';
+        thSaat.style.display = '';
+        thNeden.style.display = '';
+      } else if (cat === 'sahalar') {
+        thTip.style.display = 'none';
+        thTarih.style.display = 'none';
+        thSaat.style.display = 'none';
+        thNeden.style.display = 'none';
+      } else { // planli
+        thTip.style.display = 'none';
+        thTarih.style.display = '';
+        thSaat.style.display = '';
+        thNeden.style.display = '';
+      }
+
+      // Append extra Excel column headers dynamically
+      const thead = document.querySelector('#results-table thead tr');
+      // Remove previously added extra headers
+      thead.querySelectorAll('.th-extra').forEach(el => el.remove());
+      if (extraColNames.length > 0) {
+        extraColNames.forEach(col => {
+          const th = document.createElement('th');
+          th.className = 'th-extra';
+          th.title = col;
+          th.style.cssText = 'min-width:110px; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
+          th.textContent = col;
+          thead.appendChild(th);
+        });
+      }
+    }
+
+    function onMasterSearch() {
+      const q = document.getElementById('master-search').value.trim();
+      if (q.length > 0) {
+        selectedCategory = 'msearch';
+        // Update tab visuals — no active tab during global search
+        document.getElementById('tab-planli').className = 'category-tab';
+        document.getElementById('tab-ariza').className = 'category-tab';
+        document.getElementById('tab-takip').className = 'category-tab';
+        document.getElementById('tab-sahalar').className = 'category-tab';
+        updateUIForCategory('msearch');
+      } else {
+        // Revert to planli
+        selectCategory('planli');
+        return;
+      }
+      renderTable();
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      // Clear master search when switching tabs
+      document.getElementById('master-search').value = '';
+
+      const tabs = {planli: 'tab-planli', ariza: 'tab-ariza', takip: 'tab-takip', sahalar: 'tab-sahalar', ows: 'tab-ows'};
+      Object.entries(tabs).forEach(([key, id]) => {
+        document.getElementById(id).className = 'category-tab' + (cat === key ? ` active-${key === 'ows' ? 'planli' : key}` : '');
+        if (key === 'ows') {
+          document.getElementById(id).style.background = cat === 'ows' ? 'rgba(124,58,237,0.25)' : '';
+          document.getElementById(id).style.borderColor = cat === 'ows' ? '#7c3aed' : '';
+          document.getElementById(id).style.color = cat === 'ows' ? '#c4b5fd' : '';
+        }
+      });
+
+      // Show/hide OWS panel vs normal results
+      const owsSection = document.getElementById('ows-section');
+      const resultsSection = document.getElementById('results-section');
+      const dashboardSection = document.getElementById('dashboard');
+      if (cat === 'ows') {
+        owsSection.style.display = '';
+        // Show results table below OWS bar (it shows OWS stations)
+        if (_owsStationNames.length > 0 || allStations.length > 0) {
+          resultsSection.style.display = '';
+        }
+        dashboardSection.style.display = 'none';
+      } else {
+        owsSection.style.display = 'none';
+        if (allStations.length > 0) {
+          resultsSection.style.display = '';
+          dashboardSection.style.display = '';
+        }
+      }
+
+      updateUIForCategory(cat);
+      renderTable();
+    }
+
+    function renderDateTabs(dates, dateStats) {
+      const container = document.getElementById('date-tabs');
+      let html = `<button class="date-tab ${selectedDate === 'all' ? 'active' : ''}" data-date="all" onclick="selectDate('all')">Tümü (${allMatched.length})</button>`;
+      dates.forEach(d => {
+        const count = dateStats[d] || 0;
+        const label = formatDate(d);
+        const today = new Date();
+        const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+        let dayLabel = label;
+        if (d === todayStr) dayLabel = `Bugün (${label})`;
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth()+1).padStart(2,'0')}-${String(tomorrow.getDate()).padStart(2,'0')}`;
+        if (d === tomorrowStr) dayLabel = `Yarın (${label})`;
+        html += `<button class="date-tab ${selectedDate === d ? 'active' : ''}" data-date="${d}" onclick="selectDate('${d}')">${dayLabel} <span class="tab-count">${count}</span></button>`;
+      });
+      container.innerHTML = html;
+    }
+
+    function selectDate(date) {
+      selectedDate = date;
+      document.querySelectorAll('.date-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.date === date);
+      });
+      renderTable();
+    }
+
+    function sortTable(column) {
+      if (isResizing) return;
+      const idx = sortStack.findIndex(s => s.column === column);
+      if (idx === 0) {
+        sortStack[0].direction = sortStack[0].direction === 'asc' ? 'desc' : 'asc';
+      } else if (idx > 0) {
+        const [item] = sortStack.splice(idx, 1);
+        sortStack.unshift(item);
+      } else {
+        sortStack.unshift({column, direction: 'asc'});
+        if (sortStack.length > 3) sortStack.pop();
+      }
+      document.querySelectorAll('#results-table th').forEach(th => {
+        th.classList.remove('asc', 'desc');
+        const entry = sortStack.find(s => s.column === th.dataset.column);
+        if (entry) th.classList.add(entry.direction);
+      });
+      renderTable();
+    }
+
+    function togglePin(saha) {
+      const idx = pinnedSahas.indexOf(saha);
+      if (idx !== -1) {
+        pinnedSahas.splice(idx, 1);
+      } else {
+        pinnedSahas.unshift(saha); // new items go to front
+        // Clear master search after pinning from search results
+        const msearch = document.getElementById('master-search');
+        if (msearch && msearch.value.trim().length > 0) {
+          msearch.value = '';
+          selectCategory('takip');
+          return;
+        }
+      }
+      document.getElementById('badge-takip').textContent = pinnedSahas.length;
+      renderTable();
+    }
+
+    function clearAllPins() {
+      if (pinnedSahas.length === 0) return;
+      pinnedSahas = [];
+      document.getElementById('badge-takip').textContent = '0';
+      renderTable();
+    }
+
+    function movePinUp(saha) {
+      const idx = pinnedSahas.indexOf(saha);
+      if (idx <= 0) return;
+      [pinnedSahas[idx - 1], pinnedSahas[idx]] = [pinnedSahas[idx], pinnedSahas[idx - 1]];
+      renderTable();
+    }
+
+    function movePinDown(saha) {
+      const idx = pinnedSahas.indexOf(saha);
+      if (idx < 0 || idx >= pinnedSahas.length - 1) return;
+      [pinnedSahas[idx], pinnedSahas[idx + 1]] = [pinnedSahas[idx + 1], pinnedSahas[idx]];
+      renderTable();
+    }
+
+    // -------- Note Modal --------
+    function openNoteModal(saha) {
+      _noteModalSaha = saha;
+      const meta = pinnedSahaMeta[saha] || {};
+      _selectedFlag = meta.flag || '';
+      document.getElementById('note-modal-saha-name').textContent = saha;
+      document.getElementById('note-modal-input').value = meta.note || '';
+      // Highlight selected flag
+      document.querySelectorAll('#flag-picker button').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.flag === _selectedFlag);
+      });
+      document.getElementById('note-modal').style.display = 'flex';
+    }
+
+    function closeNoteModal() {
+      document.getElementById('note-modal').style.display = 'none';
+      _noteModalSaha = null;
+    }
+
+    function selectFlag(flag) {
+      _selectedFlag = flag;
+      document.querySelectorAll('#flag-picker button').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.flag === flag);
+      });
+    }
+
+    function saveNote() {
+      if (!_noteModalSaha) return;
+      const note = document.getElementById('note-modal-input').value.trim();
+      if (!note && !_selectedFlag) {
+        delete pinnedSahaMeta[_noteModalSaha];
+      } else {
+        pinnedSahaMeta[_noteModalSaha] = { flag: _selectedFlag, note };
+      }
+      closeNoteModal();
+      renderTable();
+    }
+
+    function clearNote() {
+      if (!_noteModalSaha) return;
+      delete pinnedSahaMeta[_noteModalSaha];
+      closeNoteModal();
+      renderTable();
+    }
+
+    function initResizers() {
+      const table = document.getElementById('results-table');
+      const cols = table.querySelectorAll('th');
+      cols.forEach(col => {
+        if (col.querySelector('.resizer')) return;
+        const resizer = document.createElement('div');
+        resizer.classList.add('resizer');
+        col.appendChild(resizer);
+        resizer.addEventListener('mousedown', function (e) {
+          e.stopPropagation(); e.preventDefault();
+          isResizing = true;
+          const startX = e.pageX;
+          const startWidth = col.offsetWidth;
+          col.classList.add('resizing');
+          function onMouseMove(e) {
+            const width = startWidth + (e.pageX - startX);
+            if (width > 60) col.style.width = width + 'px';
+          }
+          function onMouseUp() {
+            col.classList.remove('resizing');
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+            setTimeout(() => { isResizing = false; }, 150);
+          }
+          document.addEventListener('mousemove', onMouseMove);
+          document.addEventListener('mouseup', onMouseUp);
+        });
+        resizer.addEventListener('click', function (e) {
+          e.stopPropagation();
+        });
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.querySelector('#results-table tbody');
+      const cat = selectedCategory;
+      const isAriza = cat === 'ariza';
+      const isAll = cat === 'all';
+      const isTakip = cat === 'takip';
+      const isSahalar = cat === 'sahalar';
+      let sourceData;
+      let colSpan;
+
+      const isMsearch = cat === 'msearch';
+
+      if (isAll || isMsearch) {
+        // Global search: allStations base + outage overlay (no date filter)
+        const today = new Date();
+        const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+        if (isMsearch) {
+          // Show every station; tag with outage info if available
+          const activeMap = {};
+          allActiveMatched.forEach(a => { activeMap[a.saha] = a; });
+          const plannedMap = {};
+          allMatched.filter(i => i.tarih === todayStr).forEach(p => { plannedMap[p.saha] = p; });
+          sourceData = allStations.map(s => {
+            if (activeMap[s.saha]) return { ...activeMap[s.saha], _tip: 'ariza' };
+            if (plannedMap[s.saha]) return { ...plannedMap[s.saha], _tip: 'planli' };
+            return { ...s, _tip: 'ok', tarih: '-', baslangic: '-', neden: 'Kesinti Yok' };
+          });
+        } else {
+          sourceData = [
+            ...allMatched.filter(i => i.tarih === todayStr).map(i => ({...i, _tip: 'planli'})),
+            ...allActiveMatched.map(i => ({...i, _tip: 'ariza'}))
+          ];
+        }
+        colSpan = 8;
+      } else if (cat === 'ows') {
+        // Canlı Sistem: get all raw items from web, match with Excel by station code/name
+        sourceData = [];
+        let owsIdx = 0;
+        const itemsToUse = _owsStationItems.length > 0 ? _owsStationItems : _owsStationNames.map(n => ({ name: n, time: '', alarmType: '' }));
+
+        function toAlphaNum(s) {
+          if (!s) return '';
+          return normalizeTr(s).replace(/[^A-Z0-9]/g, '');
+        }
+
+        function findExcelStation(itemObj) {
+          if (!itemObj || !allStations || allStations.length === 0) return null;
+
+          const rawName = typeof itemObj === 'string' ? itemObj : (itemObj.name || '');
+
+          // 0. CHECK CUSTOM MANUAL MAPPING FIRST
+          if (rawName && customStationMappings[rawName]) {
+            const mappedSaha = customStationMappings[rawName];
+            const s = allStations.find(st => st.saha === mappedSaha);
+            if (s) return s;
+          }
+
+          const candidates = [];
+          if (typeof itemObj === 'string') {
+            candidates.push(itemObj);
+          } else {
+            if (itemObj.name) candidates.push(itemObj.name);
+            if (itemObj.alarmType) candidates.push(itemObj.alarmType);
+            if (Array.isArray(itemObj.cells)) {
+              itemObj.cells.forEach(c => {
+                if (c && c.length >= 2) candidates.push(c);
+              });
+            }
+            if (itemObj.fullText) candidates.push(itemObj.fullText);
+          }
+
+          const allCandCombinedStr = candidates.map(c => toAlphaNum(c)).join(' ');
+          if (!allCandCombinedStr.trim()) return null;
+
+          const GENERIC_WORDS = /^(SAHA|ECOSITE|OD|SAAC|GSM|LTE|3G|4G|2G|KOYU|KOY|SVA|MAHALLESI|MAHALLE|MAH|MH|TRAFO|TR|MERKEZ|DISTRIBUTION|FEEDER|LINE|CVI|AG|OG|KUTU|KABIN|PANO|SOK|SOKAGI|CAD|CADDESI|ILCE|IL|KASABA)$/;
+
+          // 1. EXACT STATION CODE MATCH (Match station code values from extra columns or s.saha)
+          for (const s of allStations) {
+            // Check extra columns (Saha Kodu, Site ID, Lokasyon No, etc.)
+            if (s.extra) {
+              for (const val of Object.values(s.extra)) {
+                const codeAlpha = toAlphaNum(val);
+                if (codeAlpha.length >= 3 && !GENERIC_WORDS.test(codeAlpha) && allCandCombinedStr.includes(codeAlpha)) {
+                  return s;
+                }
+              }
+            }
+            // Check code patterns embedded in s.saha (e.g. Y6551 or 53321 or B4783)
+            const sahaCodes = (s.saha || '').match(/\b[A-Z0-9]{3,10}\b/gi);
+            if (sahaCodes) {
+              for (const code of sahaCodes) {
+                const codeAlpha = toAlphaNum(code);
+                if (codeAlpha.length >= 3 && !GENERIC_WORDS.test(codeAlpha) && !/^(AKSARAY|KONYA|BURDUR|ANTALYA|ISPARTA|AFYON)$/.test(codeAlpha)) {
+                  if (allCandCombinedStr.includes(codeAlpha)) {
+                    return s;
+                  }
+                }
+              }
+            }
+          }
+
+          // 2. UNIQUE NAME WORD MATCH (Match non-generic unique station words like CAKIS vs KAYADIBI)
+          for (const s of allStations) {
+            const sahaWords = normalizeTr(s.saha).split(/[^A-Z0-9]+/).filter(w => w.length >= 3 && !GENERIC_WORDS.test(w));
+            if (sahaWords.length > 0) {
+              let matchedWordCount = 0;
+              for (const w of sahaWords) {
+                if (allCandCombinedStr.includes(w)) {
+                  matchedWordCount++;
+                }
+              }
+              const requiredCount = sahaWords.length === 1 ? 1 : Math.min(2, sahaWords.length);
+              if (matchedWordCount >= requiredCount) {
+                return s;
+              }
+            }
+          }
+
+          return null;
+        }
+
+        const today = new Date();
+        const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+        for (const itemObj of itemsToUse) {
+          const owsName = itemObj.name || (typeof itemObj === 'string' ? itemObj : '');
+          const owsAlarmType = itemObj.alarmType || 'Mains Alarm';
+
+          const matchedStation = findExcelStation(itemObj);
+
+          if (matchedStation) {
+            const matchSahaNorm = normalizeTr(matchedStation.saha || '');
+            const activeOutages = allActiveMatched.filter(i => normalizeTr(i.saha || '') === matchSahaNorm);
+            const plannedOutages = allMatched.filter(i => normalizeTr(i.saha || '') === matchSahaNorm && i.tarih === todayStr);
+
+            if (activeOutages.length > 0) {
+              // SENARYO 2: Mains alarmı var ve ARIZA (Saati dahil)
+              const act = activeOutages[0];
+              const timeStr = act.baslangic ? ` (Saat: ${act.baslangic})` : '';
+              sourceData.push({
+                saha: matchedStation.saha,
+                _rawName: owsName,
+                il: matchedStation.il,
+                ilce: matchedStation.ilce,
+                mahalle: matchedStation.mahalle,
+                tarih: '-',
+                baslangic: act.baslangic || '-',
+                neden: (act.kaynak ? act.kaynak + ' - ' : '') + (act.neden || 'Plansız Arıza') + timeStr,
+                _tip: 'ariza',
+                _pinOrder: owsIdx++,
+                _unmatched: false
+              });
+            } else if (plannedOutages.length > 0) {
+              // SENARYO 3: Mains alarmı var ve PLANLI KESİNTİ (Saat aralığı dahil)
+              const pl = plannedOutages[0];
+              const timeStr = pl.baslangic ? ` (${pl.baslangic})` : '';
+              sourceData.push({
+                saha: matchedStation.saha,
+                _rawName: owsName,
+                il: matchedStation.il,
+                ilce: matchedStation.ilce,
+                mahalle: matchedStation.mahalle,
+                tarih: pl.tarih || '-',
+                baslangic: pl.baslangic || '-',
+                neden: (pl.kaynak ? pl.kaynak + ' - ' : '') + (pl.neden || 'Planlı Kesinti') + timeStr,
+                _tip: 'planli',
+                _pinOrder: owsIdx++,
+                _unmatched: false
+              });
+            } else {
+              // SENARYO 1: Mains alarmı var fakat kesinti kaydı görünmüyor
+              sourceData.push({
+                saha: matchedStation.saha,
+                _rawName: owsName,
+                il: matchedStation.il,
+                ilce: matchedStation.ilce,
+                mahalle: matchedStation.mahalle,
+                tarih: '-',
+                baslangic: '-',
+                neden: `⚡ ${owsAlarmType} (Kesinti/Arıza Kaydı Yok)`,
+                _tip: 'canli',
+                _pinOrder: owsIdx++,
+                _unmatched: false
+              });
+            }
+          } else {
+            // Excel listesinde bulunamayan alarm
+            sourceData.push({
+              saha: owsName,
+              _rawName: owsName,
+              il: '-',
+              ilce: '-',
+              mahalle: '-',
+              tarih: '-',
+              baslangic: '-',
+              neden: owsAlarmType || 'Mains Alarm',
+              _tip: 'canli',
+              _pinOrder: owsIdx++,
+              _unmatched: true
+            });
+          }
+        }
+        colSpan = 6;
+      } else if (isTakip) {
+        const today = new Date();
+        const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+        
+        sourceData = [];
+        let index = 0;
+        for (const sahaName of pinnedSahas) {
+          const activeOutages = allActiveMatched.filter(i => i.saha === sahaName);
+          const plannedOutages = allMatched.filter(i => i.saha === sahaName && i.tarih === todayStr);
+
+          if (activeOutages.length > 0 || plannedOutages.length > 0) {
+            plannedOutages.forEach(o => {
+              sourceData.push({ ...o, _tip: 'planli', _pinOrder: index++ });
+            });
+            activeOutages.forEach(a => {
+              sourceData.push({ ...a, _tip: 'ariza', _pinOrder: index++ });
+            });
+          } else {
+            const stationInfo = allStations.find(s => s.saha === sahaName) || { saha: sahaName, il: '-', ilce: '-', mahalle: '-' };
+            sourceData.push({
+              saha: stationInfo.saha,
+              il: stationInfo.il,
+              ilce: stationInfo.ilce,
+              mahalle: stationInfo.mahalle,
+              tarih: '-',
+              baslangic: '-',
+              neden: 'Kesinti/Arıza Yok',
+              _tip: 'ok',
+              _pinOrder: index++
+            });
+          }
+        }
+        colSpan = 8;
+      } else if (isSahalar) {
+        sourceData = allStations;
+        colSpan = 4;
+      } else if (isAriza) {
+        sourceData = allActiveMatched;
+        colSpan = 6;
+      } else {
+        sourceData = allMatched;
+        colSpan = 7;
+      }
+
+      // Date filter (only for planli)
+      let filtered = sourceData;
+      if (cat === 'planli' && selectedDate !== 'all') {
+        filtered = filtered.filter(m => m.tarih === selectedDate);
+      }
+
+      // Search
+      let searchQuery;
+      if (isAll || cat === 'msearch') {
+        searchQuery = document.getElementById('master-search').value.trim().toLowerCase();
+      } else {
+        searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+      }
+      if (searchQuery) {
+        filtered = filtered.filter(item => {
+          return (
+            (item.saha && item.saha.toLowerCase().includes(searchQuery)) ||
+            (item.il && item.il.toLowerCase().includes(searchQuery)) ||
+            (item.ilce && item.ilce.toLowerCase().includes(searchQuery)) ||
+            (item.mahalle && item.mahalle.toLowerCase().includes(searchQuery)) ||
+            (item.neden && item.neden.toLowerCase().includes(searchQuery))
+          );
+        });
+      }
+
+      // Sorting (pin order or column sorting)
+      const pinSortCheck = document.getElementById('pin-sort-check');
+      const sortByPinOrder = cat === 'ows' || (isTakip && pinSortCheck && pinSortCheck.checked);
+
+      if (sortByPinOrder) {
+        filtered.sort((a, b) => (a._pinOrder || 0) - (b._pinOrder || 0));
+      } else if (sortStack.length > 0) {
+        filtered.sort((a, b) => {
+          for (const {column, direction} of sortStack) {
+            const valA = String(a[column] || '');
+            const valB = String(b[column] || '');
+            const cmp = (column === 'tarih' || column === 'baslangic')
+              ? valA.localeCompare(valB)
+              : valA.localeCompare(valB, 'tr');
+            if (cmp !== 0) return direction === 'asc' ? cmp : -cmp;
+          }
+          return 0;
+        });
+      }
+
+      // Update counts
+      if (cat === 'planli') {
+        document.getElementById('stat-affected').textContent = filtered.length;
+      }
+      document.getElementById('results-count').textContent = `${filtered.length} saha`;
+
+      lastRenderedData = filtered;
+
+      if (filtered.length === 0) {
+        const msgs = {
+          all: 'Aramanıza uygun planlı kesinti veya arıza bulunamadı.',
+          ariza: 'Aktif arızadan etkilenen saha bulunamadı.',
+          takip: 'Henüz takip edilen saha yok. Tabloda saha adının solundaki ⭐ simgesine tıklayarak ekleyin.',
+          ows: 'OWS üzerinden eşleşen saha bulunamadı.',
+          sahalar: 'Saha listesi boş.',
+          planli: 'Aranan kriterlere uygun saha bulunamadı.',
+          ows: 'Canlı sistemden alarm verisi yok. Chrome\'u açıp giriş yapın, ardından "Alarmları Çek" e basın.'
+        };
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-state">${msgs[cat] || msgs.planli}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = '';
+      filtered.forEach(item => {
+        const row = document.createElement('tr');
+        const itemTip = item._tip || (isAriza ? 'ariza' : 'planli');
+        if (itemTip === 'ariza') row.classList.add('row-ariza');
+
+        const isPinned = pinnedSahas.includes(item.saha);
+        const pinIcon = `<button class="pin-btn ${isPinned ? 'pinned' : ''}" onclick="event.stopPropagation(); togglePin('${(item.saha || '').replace(/'/g, "\\'")}')" title="${isPinned ? 'Takipten çıkar' : 'Takibe al'}">${isPinned ? '⭐' : '☆'}</button>`;
+        const meta = pinnedSahaMeta[item.saha];
+        const noteBtn = (isTakip || cat === 'ows') ? `<button class="note-btn ${meta ? 'has-note' : ''}" onclick="event.stopPropagation(); openNoteModal('${(item.saha || '').replace(/'/g, "\\'")}')" title="Not/işaret ekle">${meta && meta.flag ? meta.flag : '📝'}</button>` : '';
+        const noteFlag = ((isTakip || cat === 'ows') && meta && meta.flag) ? `<span class="note-flag">${meta.flag}${meta.note ? ' ' + meta.note.substring(0,20) + (meta.note.length > 20 ? '…' : '') : ''}</span>` : '';
+        const orderBtns = (isTakip || cat === 'ows') ? `<span class="order-btns"><button class="order-btn" onclick="event.stopPropagation(); movePinUp('${(item.saha || '').replace(/'/g, "\\'")}')" title="Yukarı taşı">▲</button><button class="order-btn" onclick="event.stopPropagation(); movePinDown('${(item.saha || '').replace(/'/g, "\\'")}')" title="Aşağı taşı">▼</button></span>` : '';
+
+        // MML Voltage button (only in OWS / Canlı Sistem view)
+        let voltBtnHtml = '';
+        if (cat === 'ows') {
+          const safeKey = (item.saha || '').replace(/'/g, "\\'");
+          const cached = mmlVoltageCache[item.saha] || mmlVoltageCache[item._rawName];
+          if (cached && cached.voltage) {
+            voltBtnHtml = `<button class="mml-volt-btn" onclick="event.stopPropagation(); fetchMmlVoltage('${safeKey}')" title="Voltajı yenile — DSP UPEU">⚡</button><span class="mml-volt-badge" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4); padding:0.15rem 0.45rem; border-radius:6px; font-weight:700; font-size:0.78rem; margin-left:0.35rem;" title="Input Voltage (DSP UPEU)">⚡ ${cached.voltage}</span>`;
+          } else if (cached && cached.loading) {
+            voltBtnHtml = `<button class="mml-volt-btn" disabled title="Sorgulanıyor...">⏳</button><span class="mml-volt-badge" style="color:#fbbf24; font-size:0.75rem; margin-left:0.35rem;">Sorgulanıyor...</span>`;
+          } else if (cached && cached.error) {
+            voltBtnHtml = `<button class="mml-volt-btn" onclick="event.stopPropagation(); fetchMmlVoltage('${safeKey}')" title="Hata: ${cached.error.substring(0,80)} — Tekrar dene">⚡ !</button><span class="mml-volt-badge" style="color:#f87171; font-size:0.72rem; margin-left:0.35rem;" title="${cached.error.replace(/"/g, '&quot;')}">❌ ${cached.error.substring(0,25)}...</span>`;
+          } else {
+            voltBtnHtml = `<button class="mml-volt-btn" onclick="event.stopPropagation(); fetchMmlVoltage('${safeKey}')" title="Voltajı sorgula — DSP UPEU komutu">⚡ V?</button>`;
+          }
+        }
+
+        const sahaCell = `<td class="td-saha"><div class="td-saha-wrap">${orderBtns}${pinIcon}${noteBtn}<button class="saha-name-btn" onclick="event.stopPropagation(); openStationDrawer('${(item.saha || '').replace(/'/g, "\\'")}')" title="Detayları göster">${item.saha || '-'}</button>${noteFlag}${voltBtnHtml}</div></td>`;
+
+        if (cat === 'ows') {
+          let tipLabel;
+          const rawKey = item._rawName || item.saha || '';
+          const isCustom = !!customStationMappings[rawKey];
+          const mapBtn = `<button class="btn secondary btn-sm" onclick="event.stopPropagation(); openManualMapModal('${rawKey.replace(/'/g, "\\'")}')" style="padding:0.2rem 0.55rem; font-size:0.73rem; background:${isCustom ? 'rgba(59,130,246,0.25)' : 'rgba(255,255,255,0.08)'}; border:1px solid ${isCustom ? '#3b82f6' : 'rgba(255,255,255,0.2)'}; color:${isCustom ? '#60a5fa' : '#cbd5e1'}; border-radius:6px; margin-left:auto;" title="Saha Eşleştirmesini Düzenle">✏️ ${isCustom ? 'Özel' : 'Eşleştir'}</button>`;
+
+          if (item._unmatched) {
+            row.style.background = 'rgba(239, 68, 68, 0.12)';
+            row.style.borderLeft = '4px solid #ef4444';
+            tipLabel = `<div style="display:flex; align-items:center; gap:0.4rem;">
+              <span class="tip-badge" style="background:linear-gradient(135deg, #7f1d1d, #991b1b); color:#fca5a5; border:1px solid #f87171; box-shadow:0 2px 6px rgba(239,68,68,0.3); padding:0.3rem 0.65rem; border-radius:10px; font-weight:700; font-size:0.76rem;">⚠️ Listede Yok</span>
+              ${mapBtn}
+            </div>`;
+          } else if (itemTip === 'ariza') {
+            row.style.background = 'rgba(239, 68, 68, 0.14)';
+            row.style.borderLeft = '4px solid #f87171';
+            tipLabel = `<div style="display:flex; align-items:center; gap:0.4rem;">
+              <span class="tip-badge" style="background:linear-gradient(135deg, #ef4444, #dc2626); color:#ffffff; border:1px solid #fca5a5; box-shadow:0 2px 8px rgba(239,68,68,0.45); padding:0.3rem 0.75rem; border-radius:10px; font-weight:700; font-size:0.78rem;">🚨 Plansız Arıza</span>
+              ${mapBtn}
+            </div>`;
+          } else if (itemTip === 'planli') {
+            row.style.background = 'rgba(2, 132, 199, 0.12)';
+            row.style.borderLeft = '4px solid #38bdf8';
+            tipLabel = `<div style="display:flex; align-items:center; gap:0.4rem;">
+              <span class="tip-badge" style="background:linear-gradient(135deg, #0284c7, #2563eb); color:#ffffff; border:1px solid #38bdf8; box-shadow:0 2px 8px rgba(2,132,199,0.45); padding:0.3rem 0.75rem; border-radius:10px; font-weight:700; font-size:0.78rem;">📅 Planlı Kesinti</span>
+              ${mapBtn}
+            </div>`;
+          } else {
+            row.style.background = 'rgba(245, 158, 11, 0.06)';
+            row.style.borderLeft = '4px solid #f59e0b';
+            tipLabel = `<div style="display:flex; align-items:center; gap:0.4rem;">
+              <span class="tip-badge" style="background:linear-gradient(135deg, #d97706, #b45309); color:#ffffff; border:1px solid #fbbf24; box-shadow:0 2px 8px rgba(245,158,11,0.45); padding:0.3rem 0.75rem; border-radius:10px; font-weight:700; font-size:0.78rem;">⚡ Mains Alarmı</span>
+              ${mapBtn}
+            </div>`;
+          }
+
+          row.innerHTML = `
+            <td>${tipLabel}</td>
+            ${sahaCell}
+            <td title="${item.il || ''}">${item.il || '-'}</td>
+            <td title="${item.ilce || ''}">${item.ilce || '-'}</td>
+            <td title="${item.mahalle || ''}">${item.mahalle || '-'}</td>
+            <td class="td-reason" title="${item.neden || ''}">${item.neden || '-'}</td>`;
+        } else if (isSahalar) {
+          row.innerHTML = `
+            ${sahaCell}
+            <td title="${item.il || ''}">${item.il || '-'}</td>
+            <td title="${item.ilce || ''}">${item.ilce || '-'}</td>
+            <td title="${item.mahalle || ''}">${item.mahalle || '-'}</td>`;
+        } else if (isAll || isMsearch || isTakip) {
+          let tipLabel;
+          if (itemTip === 'ariza') {
+            tipLabel = '<span class="tip-badge tip-ariza">🚨 Arıza</span>';
+          } else if (itemTip === 'planli') {
+            tipLabel = '<span class="tip-badge tip-planli">📅 Planlı</span>';
+          } else if (itemTip === 'canli') {
+            if (item._unmatched) {
+              row.classList.add('row-ariza'); // red
+              tipLabel = '<span class="tip-badge" style="background:rgba(239,68,68,0.2);color:#f87171;border:1px solid rgba(239,68,68,0.4);">⚠️ Listede Yok</span>';
+            } else {
+              tipLabel = '<span class="tip-badge" style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);">⚡ Alarm</span>';
+            }
+          } else {
+            tipLabel = '<span class="tip-badge tip-ok">✔️ Kesinti Yok</span>';
+          }
+
+          const timeCol = itemTip === 'ariza'
+            ? `<span class="ariza-badge">${item.baslangic || 'Devam Ediyor'}</span>`
+            : (itemTip === 'planli' ? `<span class="time-badge">${item.baslangic || '-'}</span>`
+            : (itemTip === 'canli' ? `<span class="time-badge" style="background:rgba(245,158,11,0.15);color:#fbbf24;">${item.baslangic || '-'}</span>`
+            : '-'));
+
+          const reasonText = itemTip === 'ok'
+            ? `<span style="color: #10b981; font-weight: 500;">${item.neden}</span>`
+            : (item.kaynak ? item.kaynak + ' - ' : '') + (item.neden || '-');
+
+          row.innerHTML = `
+            <td>${tipLabel}</td>
+            ${sahaCell}
+            <td title="${item.il || ''}">${item.il || '-'}</td>
+            <td title="${item.ilce || ''}">${item.ilce || '-'}</td>
+            <td title="${item.mahalle || ''}">${item.mahalle || '-'}</td>
+            <td title="${itemTip === 'ok' ? '-' : formatDate(item.tarih || '')}">${itemTip === 'ok' ? '-' : formatDate(item.tarih || '')}</td>
+            <td>${timeCol}</td>
+            <td class="td-reason" title="${item.neden || ''}">${reasonText}</td>`;
+        } else if (isAriza) {
+          row.innerHTML = `
+            ${sahaCell}
+            <td title="${item.il || ''}">${item.il || '-'}</td>
+            <td title="${item.ilce || ''}">${item.ilce || '-'}</td>
+            <td title="${item.mahalle || ''}">${item.mahalle || '-'}</td>
+            <td><span class="ariza-badge">${item.baslangic || 'Devam Ediyor'}</span></td>
+            <td class="td-reason" title="${item.neden || ''}">${item.kaynak ? item.kaynak + ' - ' : ''}${item.neden || '-'}</td>`;
+        } else {
+          row.innerHTML = `
+            ${sahaCell}
+            <td title="${item.il || ''}">${item.il || '-'}</td>
+            <td title="${item.ilce || ''}">${item.ilce || '-'}</td>
+            <td title="${item.mahalle || ''}">${item.mahalle || '-'}</td>
+            <td title="${formatDate(item.tarih)}">${formatDate(item.tarih)}</td>
+            <td><span class="time-badge">${item.baslangic || '-'}</span></td>
+            <td class="td-reason" title="${item.neden || ''}">${item.neden || '-'}</td>`;
+        }
+        tbody.appendChild(row);
+
+        // Append extra Excel columns for this row
+        if (extraColNames.length > 0) {
+          const stData = stationDataMap[item.saha];
+          extraColNames.forEach(col => {
+            const td = document.createElement('td');
+            td.className = 'td-extra';
+            const val = stData?.extra?.[col] || '';
+            td.title = val;
+            td.textContent = val || '-';
+            row.appendChild(td);
+          });
+        }
+      });
+    }
+
+    async function exportToExcel() {
+      if (lastRenderedData.length === 0) {
+        alert('Aktarılacak veri bulunamadı!');
+        return;
+      }
+
+      try {
+        const result = await window.pywebview.api.export_to_excel(lastRenderedData);
+        if (result.success) {
+          alert(`Rapor Excel dosyası başarıyla kaydedildi:\n${result.filename}\n\nDosya konumu otomatik olarak açıldı.`);
+        } else {
+          alert('Hata: ' + result.error);
+        }
+      } catch (e) {
+        alert('Sistem Hatası: ' + e.message);
+      }
+    }
+
+    async function runAnalysis(filename, isAutoRefresh = false) {
+      activeFilename = filename;
+
+      if (!isAutoRefresh) {
+        if (autoRefreshInterval) {
+          clearInterval(autoRefreshInterval);
+          autoRefreshInterval = null;
+        }
+        document.querySelectorAll('.analyze-btn').forEach(b => {
+          b.disabled = true;
+          b.textContent = '⏳ Veriler çekiliyor...';
+        });
+        setStatus('Tüm ilçelerden planlı kesintiler ve aktif arızalar çekiliyor... Bu 15-30 saniye sürebilir.', '');
+      } else {
+        setStatus('🔄 Otomatik güncelleniyor... Yeni veriler çekiliyor.', 'info');
+      }
+
+      try {
+        const result = await window.pywebview.api.analyze(filename);
+
+        if (result.success) {
+          const { dates, dateStats, totalOutages, totalStations, matched, activeMatched, totalActiveOutages, stations } = result.data;
+
+          allMatched = matched;
+          allActiveMatched = activeMatched || [];
+          allStations = stations || [];
+          allDates = dates;
+          extraColNames = result.data.extraColNames || [];
+
+          // Build stationDataMap for drawer lookups
+          stationDataMap = {};
+          allStations.forEach(s => { stationDataMap[s.saha] = s; });
+
+          if (!isAutoRefresh) {
+            selectedDate = 'all';
+          }
+
+          document.getElementById('master-search-section').style.display = '';
+          document.getElementById('category-section').style.display = '';
+          updateUIForCategory(selectedCategory);
+          document.getElementById('dashboard').style.display = '';
+          document.getElementById('results-section').style.display = '';
+          document.getElementById('ocr-header-btn-wrap').style.display = '';
+
+          document.getElementById('stat-total').textContent = totalOutages;
+          document.getElementById('stat-stations').textContent = totalStations;
+          document.getElementById('stat-affected').textContent = matched.length;
+          document.getElementById('stat-active').textContent = allActiveMatched.length;
+
+          // Category badges
+          document.getElementById('badge-planli').textContent = matched.length;
+          const badgeAriza = document.getElementById('badge-ariza');
+          badgeAriza.textContent = allActiveMatched.length;
+          badgeAriza.className = 'category-badge badge-ariza' + (allActiveMatched.length > 0 ? ' has-items' : '');
+          document.getElementById('badge-takip').textContent = pinnedSahas.length;
+          document.getElementById('badge-sahalar').textContent = allStations.length;
+
+          renderDateTabs(dates, dateStats);
+
+          document.querySelectorAll('#results-table th').forEach(th => {
+            th.classList.remove('asc', 'desc');
+            const entry = sortStack.find(s => s.column === th.dataset.column);
+            if (entry) th.classList.add(entry.direction);
+          });
+
+          renderTable();
+          initResizers();
+
+          const now = new Date();
+          const timeString = now.toTimeString().split(' ')[0];
+          document.getElementById('last-update-time').textContent = timeString;
+          document.getElementById('auto-refresh-badge').style.display = 'inline-flex';
+
+          let statusMsg = '';
+          if (matched.length > 0 || allActiveMatched.length > 0) {
+            statusMsg = `✅ ${isAutoRefresh ? 'Güncelleme' : 'Analiz'} tamamlandı! ${matched.length} saha planlı kesintiden, ${allActiveMatched.length} saha aktif arızadan etkileniyor. (${timeString})`;
+          } else {
+            statusMsg = `✅ ${isAutoRefresh ? 'Güncelleme' : 'Analiz'} tamamlandı. Hiçbir sahanızda kesinti/arıza yok. (${timeString})`;
+          }
+          setStatus(statusMsg, 'success');
+
+          // Auto-switch to ariza tab if there are active outage matches but no planned
+          if (!isAutoRefresh && allActiveMatched.length > 0 && matched.length === 0) {
+            selectCategory('ariza');
+          }
+
+          if (!autoRefreshInterval) {
+            autoRefreshInterval = setInterval(() => {
+              if (activeFilename) runAnalysis(activeFilename, true);
+            }, 3 * 60 * 1000);
+          }
+
+        } else {
+          setStatus('❌ Hata: ' + result.error, 'error');
+        }
+      } catch (err) {
+        setStatus('❌ Sistem Hatası: ' + err.message, 'error');
+      }
+
+      if (!isAutoRefresh) {
+        document.querySelectorAll('.analyze-btn').forEach(b => {
+          b.disabled = false;
+          b.textContent = '🔍 Kesintileri Çek ve Karşılaştır';
+        });
+      }
+    }
+
+    window.addEventListener('pywebviewready', () => {
+      apiReady = true;
+      loadExcelList();
+      initDropZone();
+      owsInit();
+    });
+    setTimeout(() => {
+      if (!apiReady && window.pywebview) {
+        apiReady = true;
+        loadExcelList();
+        initDropZone();
+      }
+    }, 3000);
+
+    async function browseExcel() {
+      try {
+        const result = await window.pywebview.api.browse_excel();
+        if (result.success) {
+          setStatus(`📂 Seçilen dosya: ${result.filename}`, '');
+          runAnalysis(result.filepath);
+        }
+      } catch (e) {
+        setStatus('❌ Dosya seçme hatası: ' + e.message, 'error');
+      }
+    }
+
+    function initDropZone() {
+      const dropZone = document.getElementById('drop-zone');
+      if (!dropZone) return;
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); dropZone.classList.add('drag-over'); });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); dropZone.classList.remove('drag-over'); });
+      });
+      document.addEventListener('dragover', e => e.preventDefault());
+      document.addEventListener('drop', e => e.preventDefault());
+
+      dropZone.addEventListener('drop', async (e) => {
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+        const name = file.name.toLowerCase();
+        if (!name.endsWith('.xlsx') && !name.endsWith('.xls')) {
+          setStatus('❌ Sadece .xlsx veya .xls dosyaları kabul edilir.', 'error');
+          return;
+        }
+        setStatus(`⏳ "${file.name}" yükleniyor...`, '');
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const dataUrl = reader.result;
+            const base64 = dataUrl.split(',')[1];
+            const saveResult = await window.pywebview.api.save_dropped_file(file.name, base64);
+            if (saveResult.success) {
+              setStatus(`✅ "${file.name}" yüklendi. Analiz başlatılıyor...`, 'success');
+              await loadExcelList();
+              runAnalysis(file.name);
+            } else {
+              setStatus('❌ Dosya kaydedilemedi: ' + saveResult.error, 'error');
+            }
+          } catch (err) {
+            setStatus('❌ Dosya işleme hatası: ' + err.message, 'error');
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      dropZone.addEventListener('click', () => browseExcel());
+    }
+
+    function openBulkPinModal() {
+      document.getElementById('bulk-pin-input').value = '';
+      document.getElementById('bulk-pin-status').className = 'bulk-status-msg';
+      document.getElementById('bulk-pin-status').textContent = '';
+      document.getElementById('bulk-pin-modal').style.display = 'flex';
+    }
+
+    function closeBulkPinModal() {
+      document.getElementById('bulk-pin-modal').style.display = 'none';
+    }
+
+    function processBulkPin() {
+      const text = document.getElementById('bulk-pin-input').value;
+      const statusEl = document.getElementById('bulk-pin-status');
+      
+      const lines = text.split('\n');
+      let addedCount = 0;
+      let skippedCount = 0;
+      let unmatchedList = [];
+      const newSahas = [];
+
+      lines.forEach(line => {
+        const lineClean = line.trim();
+        if (!lineClean) return;
+
+        let match = null;
+        const lineNorm = normalizeTr(lineClean); // Uppercase and normalized
+
+        // Phase 1: Exact match
+        match = allStations.find(s => normalizeTr(s.saha) === lineNorm);
+
+        // Phase 2: Substring match
+        if (!match) {
+          match = allStations.find(s => {
+            const sName = normalizeTr(s.saha);
+            return sName.includes(lineNorm) || lineNorm.includes(sName);
+          });
+        }
+
+        // Phase 3: Site ID match (2nd token, e.g. GL07_K1534_... -> site ID is K1534)
+        if (!match) {
+          const parts = lineClean.split('_');
+          if (parts.length > 1) {
+            const siteId = normalizeTr(parts[1]); // Uppercase and normalized site id
+            if (siteId.length >= 3) {
+              match = allStations.find(s => {
+                const sName = normalizeTr(s.saha);
+                return sName.includes('_' + siteId + '_') || sName.endsWith('_' + siteId);
+              });
+            }
+          }
+        }
+
+        // Phase 4: Location Word match
+        if (!match) {
+          const parts = lineNorm.split('_');
+          // Filter out generic prefix/suffix tokens (using uppercase)
+          const ignoreWords = new Set([
+            'GL03', 'GL07', 'GL15', 'GL32', 'GL42', 'SR03', 'SR32', 'EN03', 'EN07', 'EN32', 'EN42', 'EN15', 'EN06',
+            'ECOSITE', 'MOB', 'SVA', 'OD', 'SATAC', 'SVTAC', 'ATN', 'VRD', 'GES', 'LIMAN', 'SAAC', 'SAAAC'
+          ]);
+          
+          // Get significant words
+          const sigWords = parts.filter(p => p.length >= 3 && !ignoreWords.has(p) && isNaN(p));
+          
+          if (sigWords.length > 0) {
+            match = allStations.find(s => {
+              const sName = normalizeTr(s.saha);
+              return sigWords.every(w => sName.includes(w));
+            });
+          }
+        }
+
+        if (match) {
+          if (!pinnedSahas.includes(match.saha) && !newSahas.includes(match.saha)) {
+            newSahas.push(match.saha); // Keep pasted order for the batch
+            addedCount++;
+          }
+        } else {
+          skippedCount++;
+          unmatchedList.push(lineClean);
+        }
+      });
+
+      if (newSahas.length > 0) {
+        pinnedSahas = [...newSahas, ...pinnedSahas]; // Prepend new items to front in original order
+      }
+
+      if (addedCount > 0 || skippedCount > 0) {
+        document.getElementById('badge-takip').textContent = pinnedSahas.length;
+        renderTable();
+        
+        let msg = `✅ ${addedCount} yeni saha takibe eklendi.`;
+        if (skippedCount > 0) {
+          msg += ` ⚠️ ${skippedCount} saha Excel listesinde bulunamadığı için atlandı.`;
+          console.log("Eşleşmeyen sahalar:", unmatchedList);
+        }
+        statusEl.className = 'bulk-status-msg success';
+        statusEl.textContent = msg;
+
+        setTimeout(() => {
+          closeBulkPinModal();
+        }, 3000);
+      } else {
+        statusEl.className = 'bulk-status-msg error';
+        statusEl.textContent = '❌ Eklenecek veya eşleşen geçerli bir saha adı bulunamadı.';
+      }
+    }
+
+    // ===== STATION DRAWER FUNCTIONS =====
+
+    function openStationDrawer(sahaName) {
+      if (Object.keys(_drawerModifiedFields).length > 0) {
+        if (!confirm('Kaydedilmemiş değişiklik var. Devam edilsin mi?')) return;
+        _drawerModifiedFields = {};
+      }
+      _drawerSaha = sahaName;
+      _drawerModifiedFields = {};
+
+      const station = stationDataMap[sahaName] || { saha: sahaName, il: '-', ilce: '-', mahalle: '-', extra: {} };
+
+      // Header
+      document.getElementById('drawer-saha-name').textContent = sahaName;
+
+      // Priority fields
+      document.getElementById('dp-il').textContent = station.il || '-';
+      document.getElementById('dp-ilce').textContent = station.ilce || '-';
+      document.getElementById('dp-mahalle').textContent = station.mahalle || '-';
+
+      // Current outage info
+      const today = new Date();
+      const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+      const activeOutage = allActiveMatched.find(i => i.saha === sahaName);
+      const plannedOutage = allMatched.find(i => i.saha === sahaName && i.tarih === todayStr);
+      const outage = activeOutage || plannedOutage;
+      const outageType = activeOutage ? 'ariza' : (plannedOutage ? 'planli' : 'ok');
+
+      const box = document.getElementById('drawer-outage-box');
+      box.className = `drawer-outage-box ${outageType}`;
+      if (outageType === 'ok') {
+        box.innerHTML = '<div style="font-weight:600; color:#34d399;">\u2714\ufe0f Aktif kesinti veya ar\u0131za yok</div>';
+      } else {
+        const badge = outageType === 'ariza' ? '\ud83d\udea8 Aktif Ar\u0131za' : '\ud83d\udcc5 Planl\u0131 Kesinti';
+        const tarihStr = outageType === 'planli' ? formatDate(outage?.tarih || '') : (outage?.tarih || '-');
+        box.innerHTML = `
+          <div style="font-weight:700; margin-bottom:0.45rem;">${badge}</div>
+          <div class="drawer-outage-grid">
+            <div><span class="drawer-outage-label">Tarih</span><br>${tarihStr}</div>
+            <div><span class="drawer-outage-label">Saat</span><br>${outage?.baslangic || '-'}</div>
+            <div style="grid-column:1/-1;"><span class="drawer-outage-label">Neden</span><br>${outage?.neden || '-'}</div>
+            ${outage?.kaynak ? `<div><span class="drawer-outage-label">Kaynak</span><br>${outage.kaynak}</div>` : ''}
+          </div>`;
+      }
+
+      // Extra Excel columns
+      const extra = station.extra || {};
+      const keys = Object.keys(extra);
+      const extraWrap = document.getElementById('drawer-extra-wrap');
+      const flex = document.getElementById('drawer-extra-flex');
+      flex.innerHTML = '';
+      if (keys.length > 0) {
+        extraWrap.style.display = '';
+        keys.forEach(col => {
+          const safeCol = col.replace(/"/g, '&quot;').replace(/'/g, '\'');
+          const safeVal = String(extra[col] || '').replace(/"/g, '&quot;');
+          const div = document.createElement('div');
+          div.className = 'drawer-extra-field';
+          div.innerHTML = `
+            <span class="drawer-field-label">${col}</span>
+            <input class="drawer-extra-input"
+                   data-col="${safeCol}"
+                   value="${safeVal}"
+                   oninput="onDrawerInput(this)" />`;
+          flex.appendChild(div);
+        });
+      } else {
+        extraWrap.style.display = 'none';
+      }
+
+      document.getElementById('drawer-save-bar').classList.remove('visible');
+
+      // Open
+      document.getElementById('drawer-overlay').classList.add('open');
+      document.getElementById('station-drawer').classList.add('open');
+    }
+
+    function closeDrawer() {
+      if (Object.keys(_drawerModifiedFields).length > 0) {
+        if (!confirm('Kaydedilmemi\u015f de\u011fi\u015fiklik var. Kapatmak istiyor musunuz?')) return;
+      }
+      document.getElementById('drawer-overlay').classList.remove('open');
+      document.getElementById('station-drawer').classList.remove('open');
+      _drawerSaha = null;
+      _drawerModifiedFields = {};
+    }
+
+    function onDrawerInput(input) {
+      const col = input.dataset.col;
+      const original = String(stationDataMap[_drawerSaha]?.extra?.[col] || '');
+      if (input.value !== original) {
+        input.classList.add('modified');
+        _drawerModifiedFields[col] = input.value;
+      } else {
+        input.classList.remove('modified');
+        delete _drawerModifiedFields[col];
+      }
+      document.getElementById('drawer-save-bar').classList.toggle('visible', Object.keys(_drawerModifiedFields).length > 0);
+    }
+
+    async function saveDrawerChanges() {
+      if (!_drawerSaha || Object.keys(_drawerModifiedFields).length === 0) return;
+      const btn = document.getElementById('drawer-save-btn');
+      btn.disabled = true;
+      btn.textContent = '\u23f3 Kaydediliyor...';
+
+      const errors = [];
+      for (const [col, val] of Object.entries(_drawerModifiedFields)) {
+        try {
+          const res = await window.pywebview.api.save_station_field(_drawerSaha, col, val);
+          if (res.success) {
+            // Update local cache
+            if (stationDataMap[_drawerSaha]?.extra) stationDataMap[_drawerSaha].extra[col] = val;
+            const st = allStations.find(s => s.saha === _drawerSaha);
+            if (st?.extra) st.extra[col] = val;
+          } else {
+            errors.push(`${col}: ${res.error}`);
+          }
+        } catch (e) {
+          errors.push(`${col}: ${e.message}`);
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = '\ud83d\udcbe Kaydet';
+
+      if (errors.length > 0) {
+        alert('Baz\u0131 alanlar kaydedilemedi:\n' + errors.join('\n'));
+      } else {
+        document.querySelectorAll('.drawer-extra-input.modified').forEach(i => i.classList.remove('modified'));
+        _drawerModifiedFields = {};
+        document.getElementById('drawer-save-bar').classList.remove('visible');
+      }
+    }
+
+    function discardDrawerChanges() {
+      if (!_drawerSaha) return;
+      const extra = stationDataMap[_drawerSaha]?.extra || {};
+      document.querySelectorAll('.drawer-extra-input').forEach(input => {
+        const col = input.dataset.col;
+        input.value = String(extra[col] || '');
+        input.classList.remove('modified');
+      });
+      _drawerModifiedFields = {};
+      document.getElementById('drawer-save-bar').classList.remove('visible');
+    }
+
+    // ===== OWS FUNCTIONS =====
+
+    let _owsAutoTimer = null;
+
+    async function owsInit() {
+      try {
+        const url = await window.pywebview.api.get_ows_url();
+        if (url) document.getElementById('ows-url-input').value = url;
+      } catch(e) {}
+    }
+
+    async function owsConnect() {
+      const url = document.getElementById('ows-url-input').value.trim();
+      const btn = document.getElementById('ows-connect-btn');
+      btn.disabled = true; btn.textContent = '⏳ Açılıyor...';
+      try {
+        if (url) await window.pywebview.api.set_ows_url(url);
+        const res = await window.pywebview.api.open_ows_window(url || null);
+        if (res.success) {
+          owsSetConnected(true);
+          document.getElementById('ows-status-text').textContent =
+            '✅ Pencere açıldı — Monitoring View → BCO3_AKDN → Shared Views → AKDN_OMC2 → mains filtresi uygulayın, sonra "Alarmları Çek"';
+          owsSetAutoRefresh();
+        } else {
+          alert('Bağlanma hatası: ' + res.error);
+          owsSetConnected(false);
+        }
+      } catch(e) { alert('Hata: ' + e.message); owsSetConnected(false); }
+      finally { btn.disabled = false; btn.textContent = '🔗 Bağlan'; }
+    }
+
+    async function owsDisconnect() {
+      if (_owsAutoTimer) { clearInterval(_owsAutoTimer); _owsAutoTimer = null; }
+      try { await window.pywebview.api.close_ows_window(); } catch(e) {}
+      owsSetConnected(false);
+      _owsStationNames = [];
+      _owsStationItems = [];
+      document.getElementById('ows-status-text').textContent = '';
+      document.getElementById('ows-last-refresh').textContent = '';
+      renderTable();
+    }
+
+    function owsSetConnected(connected) {
+      const badge = document.getElementById('ows-conn-badge');
+      const tabBadge = document.getElementById('badge-ows');
+      if (connected) {
+        badge.style.cssText = 'font-size:0.72rem;padding:0.15rem 0.5rem;border-radius:10px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);color:#34d399;white-space:nowrap;';
+        badge.textContent = '● Bağlı';
+        tabBadge.style.color = '#34d399';
+      } else {
+        badge.style.cssText = 'font-size:0.72rem;padding:0.15rem 0.5rem;border-radius:10px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#f87171;white-space:nowrap;';
+        badge.textContent = '● Bağlı Değil';
+        tabBadge.style.color = '#f87171';
+      }
+    }
+
+    function owsSetAutoRefresh() {
+      if (_owsAutoTimer) { clearInterval(_owsAutoTimer); _owsAutoTimer = null; }
+      const secs = parseInt(document.getElementById('ows-refresh-select').value);
+      if (secs > 0) _owsAutoTimer = setInterval(owsFetch, secs * 1000);
+    }
+
+    async function owsLaunchChrome() {
+      const btn = document.getElementById('ows-launch-btn');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Açılıyor...'; }
+      try {
+        const url = document.getElementById('ows-url-input').value.trim();
+        const res = await window.pywebview.api.launch_chrome_debug(url || null);
+        if (res.success) {
+          owsSetConnected(true);
+          document.getElementById('ows-status-text').textContent = '✅ Chrome açıldı — sekmede OWS/Alarm sayfanıza giriş yapın, alarmlar otomatik çekilecektir.';
+          owsSetAutoRefresh();
+        } else {
+          alert('Chrome açma hatası: ' + res.error);
+        }
+      } catch(e) { alert('Hata: ' + e.message); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = '🚀 Chrome\'u Aç & Bağlan'; } }
+    }
+
+    async function owsFetch() {
+      const btn = document.getElementById('ows-fetch-btn');
+      const statusEl = document.getElementById('ows-status-text');
+      const kwInput = document.getElementById('ows-keyword-input');
+      const keywords = kwInput ? kwInput.value.split(',').map(s => s.trim()).filter(Boolean) : null;
+      btn.disabled = true; btn.textContent = '⏳ Çekiliyor...';
+      try {
+        const res = await window.pywebview.api.extract_chrome_ows_data(keywords && keywords.length ? keywords : null);
+        if (!res.success) {
+          statusEl.textContent = '❌ ' + res.error;
+          owsSetConnected(false);
+          return;
+        }
+        owsSetConnected(true);
+        _owsStationItems = res.items || [];
+        _owsStationNames = res.names || [];
+        const now = new Date().toLocaleTimeString('tr-TR', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        document.getElementById('ows-last-refresh').textContent = 'Son: ' + now;
+        statusEl.textContent = `✅ ${_owsStationNames.length} saha alındı (${res.source || 'Chrome'})`;
+        // Update tab badge
+        const badge = document.getElementById('badge-ows');
+        badge.textContent = _owsStationNames.length > 0 ? _owsStationNames.length : '●';
+        badge.style.color = _owsStationNames.length > 0 ? '#c4b5fd' : '#f87171';
+        // Show results pane and re-render
+        document.getElementById('results-section').style.display = '';
+        renderTable();
+      } catch(e) { statusEl.textContent = '❌ ' + e.message; }
+      finally { btn.disabled = false; btn.textContent = '📡 Alarmları Çek'; }
+    }
+
+    async function owsPageInfo() {
+      const statusEl = document.getElementById('ows-status-text');
+      statusEl.textContent = '⏳ Keşfediliyor...';
+      try {
+        const res = await window.pywebview.api.get_ows_page_info();
+        const details = document.getElementById('ows-debug-details');
+        const pre = document.getElementById('ows-debug-out');
+        if (res.success) {
+          pre.textContent = JSON.stringify(res.info, null, 2);
+          details.open = true;
+          statusEl.textContent = '✅ Keşfet tamam — JSON çıktısını bana iletebilirsiniz.';
+        } else {
+          pre.textContent = 'Hata: ' + res.error;
+          details.open = true;
+          statusEl.textContent = '❌ ' + res.error;
+        }
+      } catch(e) { statusEl.textContent = '❌ ' + e.message; }
+    }
+
+
+    function openOcrModal() {
+      document.getElementById('ocr-modal').style.display = 'flex';
+      // Restore previously saved region from API
+      window.pywebview.api.get_ocr_region().then(r => {
+        if (r) ocrUpdateRegionChip(r);
+      });
+    }
+
+    function closeOcrModal() {
+      document.getElementById('ocr-modal').style.display = 'none';
+    }
+
+    function ocrUpdateRegionChip(r) {
+      const chip = document.getElementById('ocr-region-chip');
+      chip.textContent = `${r.w}×${r.h} @ (${r.x}, ${r.y})`;
+      document.getElementById('ocr-scan-btn').disabled = false;
+    }
+
+    async function ocrSelectRegion() {
+      const btn = document.getElementById('ocr-select-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Bekleniyor...';
+      closeOcrModal();
+      try {
+        const res = await window.pywebview.api.select_ocr_region();
+        if (res.success) {
+          ocrUpdateRegionChip(res.region);
+          openOcrModal();
+        } else {
+          openOcrModal();
+          alert('Bölge seçilemedi: ' + (res.error || ''));
+        }
+      } catch(e) {
+        openOcrModal();
+        alert('Hata: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📌 Bölge Seç';
+      }
+    }
+
+    async function ocrRunScan() {
+      const spinner = document.getElementById('ocr-spinner');
+      const scanBtn = document.getElementById('ocr-scan-btn');
+      spinner.classList.add('active');
+      scanBtn.disabled = true;
+      try {
+        const res = await window.pywebview.api.run_ocr_scan();
+        if (!res.success) {
+          alert('OCR hatası: ' + (res.error || ''));
+          return;
+        }
+        const lines = res.lines || [];
+        document.getElementById('ocr-raw-text').value = lines.join('\n');
+        ocrMatchLines(lines);
+      } catch(e) {
+        alert('Sistem hatası: ' + e.message);
+      } finally {
+        spinner.classList.remove('active');
+        scanBtn.disabled = false;
+      }
+    }
+
+    function ocrMatchLines(lines) {
+      // Same 4-phase fuzzy matching as processBulkPin
+      const ignoreWords = new Set([
+        'GL03','GL07','GL15','GL32','GL42','SR03','SR32','EN03','EN07','EN32','EN42','EN15','EN06',
+        'ECOSITE','MOB','SVA','OD','SATAC','SVTAC','ATN','VRD','GES','LIMAN','SAAC','SAAAC'
+      ]);
+      const matched = new Map(); // saha -> line
+      lines.forEach(line => {
+        const lineClean = line.trim();
+        if (!lineClean) return;
+        const lineNorm = normalizeTr(lineClean);
+        let m = null;
+        // Phase 1: exact
+        m = allStations.find(s => normalizeTr(s.saha) === lineNorm);
+        // Phase 2: substring
+        if (!m) m = allStations.find(s => { const n = normalizeTr(s.saha); return n.includes(lineNorm) || lineNorm.includes(n); });
+        // Phase 3: site ID (2nd token)
+        if (!m) {
+          const parts = lineClean.split('_');
+          if (parts.length > 1) {
+            const sid = normalizeTr(parts[1]);
+            if (sid.length >= 3)
+              m = allStations.find(s => { const n = normalizeTr(s.saha); return n.includes('_'+sid+'_') || n.endsWith('_'+sid); });
+          }
+        }
+        // Phase 4: significant keywords
+        if (!m) {
+          const sigWords = lineNorm.split('_').filter(p => p.length >= 3 && !ignoreWords.has(p) && isNaN(p));
+          if (sigWords.length > 0)
+            m = allStations.find(s => { const n = normalizeTr(s.saha); return sigWords.every(w => n.includes(w)); });
+        }
+        if (m && !matched.has(m.saha)) matched.set(m.saha, lineClean);
+      });
+      _ocrMatches = [...matched.keys()];
+      const listEl = document.getElementById('ocr-match-list');
+      const sectionEl = document.getElementById('ocr-match-section');
+      document.getElementById('ocr-match-count').textContent = _ocrMatches.length;
+      if (_ocrMatches.length === 0) {
+        sectionEl.style.display = 'none';
+        return;
+      }
+      sectionEl.style.display = '';
+      listEl.innerHTML = _ocrMatches.map((saha, i) => {
+        const already = pinnedSahas.includes(saha);
+        return `<div class="ocr-match-item">
+          <input type="checkbox" id="ocr-cb-${i}" ${already ? '' : 'checked'} />
+          <label for="ocr-cb-${i}" style="flex:1; cursor:pointer;">${saha}</label>
+          ${already ? '<span style="font-size:0.7rem; color:#fbbf24;">⭐ Zaten takipte</span>' : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function ocrCheckAll(val) {
+      document.querySelectorAll('#ocr-match-list input[type=checkbox]').forEach(cb => cb.checked = val);
+    }
+
+    function ocrAddChecked() {
+      const checkboxes = document.querySelectorAll('#ocr-match-list input[type=checkbox]');
+      const toAdd = [];
+      checkboxes.forEach((cb, i) => {
+        if (cb.checked && !pinnedSahas.includes(_ocrMatches[i])) {
+          toAdd.push(_ocrMatches[i]);
+        }
+      });
+      if (toAdd.length === 0) { alert('Seçilen yeni saha yok.'); return; }
+      pinnedSahas = [...toAdd, ...pinnedSahas];
+      document.getElementById('badge-takip').textContent = pinnedSahas.length;
+      closeOcrModal();
+      selectCategory('takip');
+    }
+
+    function ocrSetAutoScan() {
+      const secs = parseInt(document.getElementById('ocr-interval-select').value);
+      if (_ocrAutoScanTimer) { clearInterval(_ocrAutoScanTimer); _ocrAutoScanTimer = null; }
+      const statusEl = document.getElementById('ocr-autoscan-status');
+      if (secs === 0) {
+        statusEl.textContent = '';
+        return;
+      }
+      statusEl.textContent = '⏳ Aktif';
+      _ocrAutoScanTimer = setInterval(async () => {
+        const res = await window.pywebview.api.run_ocr_scan();
+        if (res.success) {
+          const lines = res.lines || [];
+          document.getElementById('ocr-raw-text').value = lines.join('\n');
+          ocrMatchLines(lines);
+          const now = new Date().toLocaleTimeString('tr-TR', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+          statusEl.textContent = `✅ Son: ${now}`;
+        }
+      }, secs * 1000);
+    }
+
+
+  </script>
+</body>
+</html>

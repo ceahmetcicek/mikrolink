@@ -1,0 +1,14 @@
+# Build & Executable
+build/
+dist/
+*.spec
+
+# Python
+__pycache__/
+*.pyc
+
+# Temporary & Logs
+scratch/
+*.log
+.vscode/
+.idea/
